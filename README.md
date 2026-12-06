@@ -33,6 +33,10 @@
 
 - 單一 `index.html`，Canvas 2D 繪圖、Web Audio 即時合成音效，不需建置。
 - 子步物理碰撞避免高速飛彈穿牆；AI 依各英雄彈種分別模擬彈道。
-- 介面樣式使用 Tailwind CSS CDN、字型使用 Google Fonts，需要連網。
+- 介面樣式為預先編譯並內嵌的 Tailwind CSS（v3.4.17），不依賴 CDN 腳本；字型使用 Google Fonts，離線時會改用系統字型。
 
 本機執行：直接用瀏覽器開啟 `index.html` 即可。
+
+## 授權
+
+[MIT License](LICENSE)
