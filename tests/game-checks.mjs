@@ -1,5 +1,5 @@
 // 方塊英雄・裂谷倍增 專屬檢查（由 tests/smoke.mjs 呼叫）
-// 守住已修過的問題：iPad／手機底部按鈕必須在可見範圍內、可開始對戰、一輪射擊不出錯。
+// 守住已修過的問題：iPad／手機底部按鈕必須在可見範圍內、可開始對戰、開火後會換方或結算。
 export default async function gameChecks({ page, vp, fail }) {
   const inView = async (id) => page.evaluate((id) => {
     const el = document.getElementById(id);
@@ -19,13 +19,27 @@ export default async function gameChecks({ page, vp, fail }) {
   r = await inView('btnFire');
   if (!r.ok) fail(`「全員開火」按鈕不在可見範圍：${r.why}`);
 
-  // 快轉一輪射擊，確認物理／碰撞流程沒有拋出例外
-  const sim = await page.evaluate(() => {
-    try {
-      startSalvo();
-      for (let i = 0; i < 900 && state.phase === 'firing'; i++) update(0.016);
-      return { ok: true, phase: state.phase };
-    } catch (e) { return { ok: false, err: String(e) }; }
+  // 在同一次瀏覽器回呼內快轉，避免下一方的動畫先行改變狀態。
+  const problem = await page.evaluate(() => {
+    const shooter = state.turn;
+    const opponent = shooter === 'blue' ? 'red' : 'blue';
+    const nextPhase = state.mode === 'ai' && opponent === 'red' ? 'ai_aiming' : 'aiming';
+
+    startSalvo();
+    if (state.phase !== 'firing') {
+      return `開火後未進入射擊階段：階段=${state.phase}，隊伍=${state.turn}`;
+    }
+    for (let i = 0; i < 900 && state.phase === 'firing'; i++) update(0.016);
+
+    const blue = getAliveUnits('blue').length;
+    const red = getAliveUnits('red').length;
+    const details = `階段=${state.phase}，隊伍=${state.turn}，存活人數：藍 ${blue}、紅 ${red}`;
+    if (blue === 0 || red === 0) {
+      if (state.phase !== 'gameover') return `一方全滅後應結算：${details}`;
+    } else if (state.turn !== opponent || state.phase !== nextPhase) {
+      return `雙方仍有英雄，應輪到 ${opponent} 進入 ${nextPhase}：${details}`;
+    }
+    return null;
   });
-  if (!sim.ok) fail(`模擬射擊時出錯：${sim.err}`);
+  if (problem) fail(problem);
 }
