@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>方塊英雄・裂谷倍增：回合制對戰炮彈遊戲</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; margin: 0; padding: 0; overflow: hidden;
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #090e1a; color: #e2e8f0; user-select: none;
+    }
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+    input[type="range"]::-webkit-slider-runnable-track { height: 7px; border-radius: 9999px; background: #1e293b; border: 1px solid #334155; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: #38bdf8; border: 2px solid #0f172a; margin-top: -6.5px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65); transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+    input[type="range"].red-slider::-webkit-slider-thumb { background: #f43f5e; box-shadow: 0 0 10px rgba(244, 63, 94, 0.65); }
+    .tactical-panel { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(51, 65, 85, 0.85); backdrop-filter: blur(8px); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between p-2 sm:p-3 gap-2">
+
+  <!-- 1. 頂部 HUD -->
+  <header class="w-full max-w-[1400px] mx-auto tactical-panel rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
+    <div id="blueHud" class="flex items-center gap-2.5 bg-slate-900/80 border border-sky-500/40 rounded-xl px-3 py-1.5 transition-all">
+      <div class="w-2.5 h-8 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"></div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs sm:text-sm font-extrabold text-sky-400">藍方</span>
+          <span id="blueAliveBadge" class="text-xs font-mono font-black text-white bg-sky-500/25 px-1.5 py-0.5 rounded">5/5</span>
+        </div>
+        <div id="blueDots" class="flex gap-1 mt-1"></div>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-center justify-center text-center flex-1 min-w-[200px]">
+      <div class="flex items-center gap-2 flex-wrap justify-center">
+        <span id="phaseBadge" class="px-3 py-0.5 rounded-full text-xs sm:text-sm font-black tracking-wide bg-sky-500/20 text-sky-300 border border-sky-500/40">佈陣階段・藍方部署</span>
+        <span id="terrainBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">地形</span>
+        <span id="airborneBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">空中飛彈：0</span>
+      </div>
+      <p id="battleLog" class="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate max-w-[90vw] sm:max-w-xl"></p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div id="redHud" class="flex items-center gap-2.5 bg-slate-900/80 border border-rose-500/40 rounded-xl px-3 py-1.5 transition-all">
+        <div class="text-right">
+          <div class="flex items-center justify-end gap-2">
+            <span id="redAliveBadge" class="text-xs font-mono font-black text-white bg-rose-500/25 px-1.5 py-0.5 rounded">5/5</span>
+            <span id="redTeamLabel" class="text-xs sm:text-sm font-extrabold text-rose-400">紅方 (AI)</span>
+          </div>
+          <div id="redDots" class="flex gap-1 mt-1 justify-end"></div>
+        </div>
+        <div class="w-2.5 h-8 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></div>
+      </div>
+
+      <div class="hidden md:flex bg-slate-900 p-1 rounded-xl border border-slate-700/80">
+        <button id="btnModeAI" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-sky-500 text-slate-950 shadow">1P vs AI</button>
+        <button id="btnMode2P" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">2P 雙人</button>
+      </div>
+
+      <button id="btnSound" title="切換音效" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 transition-colors">
+        <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+      </button>
+
+      <button id="btnRestart" title="重新佈陣" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition-colors flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="hidden sm:inline">重新開始</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. 畫布 -->
+  <main class="w-full max-w-[1400px] mx-auto flex-1 min-h-0 flex items-center justify-center relative">
+    <div id="canvasWrapper" class="w-full h-full rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl bg-[#0b1222] relative">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="victoryModal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+        <div class="tactical-panel rounded-3xl p-6 sm:p-7 max-w-md w-full text-center shadow-2xl border border-slate-600">
+          <div id="victoryIcon" class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl mb-3 bg-sky-500/20 border border-sky-400/40">🏆</div>
+          <h2 id="victoryTitle" class="text-2xl font-black text-white mb-1">藍方獲勝！</h2>
+          <p id="victoryDesc" class="text-xs sm:text-sm text-slate-300 mb-5"></p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400">總回合數</div>
+              <div id="statTurns" class="text-lg font-black font-mono text-white mt-0.5">1</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400">藍 / 紅飛彈</div>
+              <div id="statMissiles" class="text-base font-black font-mono text-amber-400 mt-1">0 / 0</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400">摧毀山體格</div>
+              <div id="statBlocks" class="text-lg font-black font-mono text-sky-400 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
+              <div class="text-[11px] text-slate-400">倍增觸發</div>
+              <div id="statMultTriggers" class="text-lg font-black font-mono text-purple-400 mt-0.5">0</div>
+            </div>
+          </div>
+          <button id="btnPlayAgain" class="w-full py-3 rounded-xl font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 transition-all shadow-lg shadow-sky-500/25">重新佈陣再戰</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. 底部控制列 -->
+  <footer class="w-full max-w-[1400px] mx-auto tactical-panel rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 shadow-lg shrink-0">
+    <div id="deployControls" class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 flex-wrap min-w-0">
+        <span id="deployTeamTag" class="px-2.5 py-1 rounded-lg text-xs font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">藍方佈陣中</span>
+        <div id="heroChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex items-center gap-2.5 ml-auto">
+        <button id="btnModeMobile" class="md:hidden px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">切換 2P</button>
+        <button id="btnRegenMountain" class="px-3.5 py-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-300 transition-all flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" /></svg>
+          重製山體
+        </button>
+        <button id="btnRandomDeploy" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-slate-200 transition-all">隨機佈陣</button>
+        <button id="btnConfirmDeploy" class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 active:scale-95 transition-all shadow-lg">確認佈陣 ✓</button>
+      </div>
+    </div>
+
+    <div id="battleControls" class="hidden grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+      <div class="md:col-span-4 flex flex-col gap-1">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-slate-300">發射仰角（畫布可直接拖曳瞄準）</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btnAngleMinus" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold leading-none">-</button>
+            <span id="angleVal" class="font-mono font-extrabold text-sky-400 w-9 text-center">45°</span>
+            <button id="btnAnglePlus" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold leading-none">+</button>
+          </div>
+        </div>
+        <input id="angleSlider" type="range" min="5" max="85" value="45" class="w-full" />
+      </div>
+      <div class="md:col-span-4 flex flex-col gap-1">
+        <div class="flex justify-between items-center text-xs">
+          <span class="font-bold text-slate-300">發射力道</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPowerMinus" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold leading-none">-</button>
+            <span id="powerVal" class="font-mono font-extrabold text-sky-400 w-10 text-center">68%</span>
+            <button id="btnPowerPlus" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold leading-none">+</button>
+          </div>
+        </div>
+        <input id="powerSlider" type="range" min="20" max="100" value="68" class="w-full" />
+      </div>
+      <div class="md:col-span-4 flex items-center justify-between gap-3">
+        <div class="flex flex-col">
+          <span class="text-[11px] text-slate-400">本回合出戰英雄</span>
+          <div class="flex items-baseline gap-1">
+            <span id="salvoCountText" class="text-xl font-black text-amber-400 font-mono">5</span>
+            <span class="text-xs text-slate-300">名（依序開火）</span>
+          </div>
+        </div>
+        <button id="btnFire" class="flex-1 py-2.5 px-4 rounded-xl font-black text-sm sm:text-base tracking-wider text-white bg-gradient-to-r from-sky-500 to-blue-600 active:scale-95 transition-all shadow-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
+          <span>全員開火</span><span class="hidden sm:inline text-xs font-normal opacity-80">(空白鍵)</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * 方塊英雄・裂谷倍增：回合制對戰炮彈遊戲
+     * - 5 位原創方塊像素英雄，各有能力值與彈種（巨彈／穿透／標準＋護盾／爆破／散彈）
+     * - 山體高度可直達畫面頂端，山體內有裂谷、豎井、穿山隧道，高倍率倍增門藏在縫隙中
+     * - 子步物理碰撞（防穿牆）、AI 依各英雄能力分別模擬彈道
+     */
+
+    // ==================== 1. 常數 ====================
+    const WORLD_W = 1280;
+    const WORLD_H = 780;
+    const GROUND_Y = 724;
+    const GRAVITY = 430;
+    const MIN_SPEED = 360;
+    const MAX_SPEED = 980;
+    const MAX_ACTIVE_MISSILES = 200;
+    const MISSILE_MAX_AGE = 14;    // 秒；避免飛出畫面的飛彈卡住回合
+
+    const UNIT_RADIUS = 16;        // 英雄受擊半徑（以胸口為中心）
+    const HERO_FOOT = 20;          // 英雄中心到腳底的距離
+    const MIN_UNIT_DIST = 46;
+
+    const GATE_PAD = 6;            // 空中倍增門左右判定寬容度
+    const MAX_SUBSTEP_DIST = 6;    // 子步最大移動距離(px)，小於 CELL_SIZE 防穿牆
+    const AI_SIM_DT = 0.007;
+    const BLAST_RADIUS = 40;       // 爆破彈半徑
+    const SHIELD_RANGE = 95;       // 盾衛護盾範圍
+
+    const DEPLOY_ZONE = {
+      blue: { minX: 48,  maxX: 392,  minY: GROUND_Y - 374, maxY: GROUND_Y - HERO_FOOT },
+      red:  { minX: 888, maxX: 1232, minY: GROUND_Y - 374, maxY: GROUND_Y - HERO_FOOT }
+    };
+
+    // 可破壞山體：高度可達畫面頂端
+    const CELL_SIZE = 14;
+    const MTN_COLS = 30;                                       // 420px
+    const MTN_ROWS = 48;                                       // 672px
+    const MTN_START_X = (WORLD_W - MTN_COLS * CELL_SIZE) / 2;  // 430 ~ 850
+    const MTN_TOP_Y = GROUND_Y - MTN_ROWS * CELL_SIZE;         // 52 ~ 724
+
+    // ==================== 2. 彈種與英雄 ====================
+    const SHELLS = {
+      big:     { label: '巨彈',   damage: 2, hitPad: 7, size: 6.5, pierce: 0, blast: false, pellets: 1, splitBonus: 0, area: 1 },
+      pierce:  { label: '穿透彈', damage: 1, hitPad: 0, size: 3,   pierce: 3, blast: false, pellets: 1, splitBonus: 0, area: 0 },
+      normal:  { label: '標準彈', damage: 1, hitPad: 4, size: 4,   pierce: 0, blast: false, pellets: 1, splitBonus: 0, area: 0 },
+      blast:   { label: '爆破彈', damage: 1, hitPad: 4, size: 4.5, pierce: 0, blast: true,  pellets: 1, splitBonus: 0, area: 0 },
+      scatter: { label: '散彈',   damage: 1, hitPad: 2, size: 2.8, pierce: 0, blast: false, pellets: 3, splitBonus: 1, area: 0 }
+    };
+
+    // 原創方塊像素英雄（12×16 像素圖，每像素放大 3 倍）
+    // 色碼：K 輪廓 S 膚色 E 眼 G/g 金屬 B 靴 Y 金 T/t 隊伍色 H/h O C 英雄專屬色
+    const HEROES = {
+      1: {
+        key: 'heavy', name: '鐵砧', role: '重砲手', hp: 2, speedMul: 0.82, gravMul: 1.0, shell: 'big',
+        desc: '彈速慢；巨彈一發轟開 3×3 岩塊，命中造成 2 傷害。',
+        weapon: { len: 26, thick: 10, color: '#6b7280', band: '#facc15' },
+        pal: { h: '#8b5a3c' },
+        art: [
+          '..KKKKKKKK..',
+          '.KGGGGGGGGK.',
+          '.KGggggggGK.',
+          '.KSSSSSSSSK.',
+          '.KSEESSEESK.',
+          '.KhSSSSSShK.',
+          '.KhhhhhhhhK.',
+          'KKKhhhhhhKKK',
+          'KGGTTTTTTGGK',
+          'KGTTGGGGTTGK',
+          'KSTTTTTTTTSK',
+          'KKTTYYYYTTKK',
+          '.KttttttttK.',
+          '.Kttt..tttK.',
+          '.KBBB..BBBK.',
+          '.KKKK..KKKK.'
+        ]
+      },
+      2: {
+        key: 'sniper', name: '風翎', role: '狙擊手', hp: 1, speedMul: 1.2, gravMul: 0.7, shell: 'pierce',
+        desc: '彈速快、彈道平直；穿透彈可貫穿 3 格岩塊，命中判定較小。',
+        weapon: { len: 34, thick: 4, color: '#334155', band: '#34d399' },
+        pal: { H: '#2f9e57', h: '#1f6e3d' },
+        art: [
+          '...KKKKKK...',
+          '..KHHHHHHK..',
+          '.KHHHHHHHHK.',
+          '.KHSSSSSSHK.',
+          '.KHEESSEEHK.',
+          '.KHSSSSSSHK.',
+          '.KHhhhhhhHK.',
+          '..KKhhhhKK..',
+          'KTTTTTTTTTTK',
+          'KTHTTTTTTHTK',
+          'KSTTTTTTTTSK',
+          'KKTTggggTTKK',
+          '.KttttttttK.',
+          '.Kttt..tttK.',
+          '.KBBB..BBBK.',
+          '.KKKK..KKKK.'
+        ]
+      },
+      3: {
+        key: 'guard', name: '磐石', role: '盾衛', hp: 2, speedMul: 1.0, gravMul: 1.0, shell: 'normal',
+        desc: '2 點血；每輪可替 95px 內的一位隊友擋下一次傷害。',
+        weapon: { len: 20, thick: 6, color: '#94a3b8', band: '#facc15' },
+        pal: { H: '#d9a520', Y: '#fff1a8' },
+        art: [
+          '..KKKKKKKK..',
+          '.KHHHHHHHHK.',
+          '.KHYHHHHYHK.',
+          '.KHSSSSSSHK.',
+          '.KHEESSEEHK.',
+          '.KHSSSSSSHK.',
+          '.KHHSSSSHHK.',
+          '..KKKKKKKK..',
+          'KGGTTTTTTGGK',
+          'KGTTTHHTTTGK',
+          'KSTTTHHTTTSK',
+          'KKTTTTTTTTKK',
+          '.KttttttttK.',
+          '.Kttt..tttK.',
+          '.KGGG..GGGK.',
+          '.KKKK..KKKK.'
+        ]
+      },
+      4: {
+        key: 'demo', name: '燼火', role: '爆破手', hp: 1, speedMul: 0.95, gravMul: 1.0, shell: 'blast',
+        desc: '爆破彈著彈時範圍爆炸，炸開岩塊並波及半徑內所有敵人。',
+        weapon: { len: 22, thick: 8, color: '#7c2d12', band: '#fb923c' },
+        pal: { O: '#ea6a1a', C: '#7dd3fc', h: '#b45309' },
+        art: [
+          '..KKKKKKKK..',
+          '.KOOOOOOOOK.',
+          '.KOOOOOOOOK.',
+          '.KgCCggCCgK.',
+          '.KSSSSSSSSK.',
+          '.KSSShhSSSK.',
+          '.KSSSSSSSSK.',
+          '..KKKKKKKK..',
+          'KTTYTTTTTTTK',
+          'KTTTYTTTTTTK',
+          'KSTTTYTTTTSK',
+          'KKTTTTYTTTKK',
+          '.KttttttttK.',
+          '.Kttt..tttK.',
+          '.KBBB..BBBK.',
+          '.KKKK..KKKK.'
+        ]
+      },
+      5: {
+        key: 'split', name: '稜鏡', role: '分裂者', hp: 1, speedMul: 1.0, gravMul: 1.0, shell: 'scatter',
+        desc: '一次射出 3 發散彈；通過倍增門時每發再多分裂 1 枚。',
+        weapon: { len: 22, thick: 6, color: '#4c1d95', band: '#67e8f9' },
+        pal: { H: '#7c4ddb', C: '#67e8f9' },
+        art: [
+          '..KCKKKKCK..',
+          '.KHCHHHHCHK.',
+          '.KHHHCCHHHK.',
+          '.KHSSSSSSHK.',
+          '.KHEESSEEHK.',
+          '.KHSSSSSSHK.',
+          '.KHSSSSSSHK.',
+          '..KKKKKKKK..',
+          'KHHTTTTTTHHK',
+          'KHTTTCCTTTHK',
+          'KSTTTCCTTTSK',
+          'KKTTTTTTTTKK',
+          '.KttttttttK.',
+          '.Kttt..tttK.',
+          '.KBBB..BBBK.',
+          '.KKKK..KKKK.'
+        ]
+      }
+    };
+
+    const BASE_PAL = { K: '#0b1020', S: '#f0c39a', E: '#1f2937', G: '#a8b3c2', g: '#4b5563', B: '#5b3a29', Y: '#facc15', W: '#ffffff' };
+    const TEAM_PAL = {
+      blue: { T: '#2f86d6', t: '#1d4f8a', primary: '#38bdf8', dark: '#0284c7' },
+      red:  { T: '#d6455d', t: '#8a1f33', primary: '#f43f5e', dark: '#be123c' }
+    };
+
+    // 預先把像素圖畫到離屏畫布（一般版＋受擊白色剪影）
+    const SPRITES = { blue: {}, red: {} };
+    function buildSprites() {
+      ['blue', 'red'].forEach(team => {
+        Object.keys(HEROES).forEach(idx => {
+          const hero = HEROES[idx];
+          const pal = Object.assign({}, BASE_PAL, TEAM_PAL[team], hero.pal);
+          const make = (white) => {
+            const c = document.createElement('canvas');
+            c.width = 12; c.height = 16;
+            const g = c.getContext('2d');
+            hero.art.forEach((row, r) => {
+              for (let col = 0; col < 12; col++) {
+                const ch = row[col];
+                if (!ch || ch === '.') continue;
+                g.fillStyle = white ? '#ffffff' : (pal[ch] || '#ff00ff');
+                g.fillRect(col, r, 1, 1);
+              }
+            });
+            return c;
+          };
+          SPRITES[team][idx] = { normal: make(false), white: make(true) };
+        });
+      });
+    }
+
+    // ==================== 3. 音效 ====================
+    class SoundEngine {
+      constructor() { this.enabled = true; this.ctx = null; this.lastRock = 0; }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      ready() { if (!this.enabled) return false; this.init(); return !!this.ctx; }
+      tone(type, f0, f1, vol, dur, delay = 0) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + dur * 0.9);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + dur);
+      }
+      noise(dur, freq, vol) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const size = Math.floor(this.ctx.sampleRate * dur);
+        const buffer = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (size * 0.35));
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(freq, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        src.start(now);
+      }
+      playClick() { this.tone('sine', 520, 680, 0.08, 0.06); }
+      playLaunch(shell) {
+        if (shell === 'big') this.tone('triangle', 220, 55, 0.2, 0.2);
+        else if (shell === 'pierce') this.tone('square', 900, 300, 0.06, 0.09);
+        else this.tone('triangle', 340, 85, 0.15, 0.14);
+      }
+      playMultiply(mult) { const b = 500 + mult * 95; this.tone('sine', b, b * 1.4, 0.12, 0.12); }
+      playRockBreak() {
+        const t = performance.now();
+        if (t - this.lastRock < 45) return;   // 大範圍破壞時節流
+        this.lastRock = t;
+        this.noise(0.06, 800, 0.12);
+      }
+      playBlast() { this.noise(0.35, 420, 0.3); this.tone('sawtooth', 120, 30, 0.12, 0.3); }
+      playShield() { this.tone('sine', 880, 1320, 0.1, 0.18); this.tone('sine', 1320, 1760, 0.06, 0.14, 0.06); }
+      playHitUnit() { this.tone('sawtooth', 200, 40, 0.22, 0.3); }
+      playVictory() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone('triangle', f, f, 0.15, 0.25, i * 0.11)); }
+    }
+    const sfx = new SoundEngine();
+
+    // ==================== 4. 狀態 ====================
+    const state = {
+      mode: 'ai',
+      phase: 'deploy_blue',
+      turn: 'blue',
+      turnNumber: 1,
+      aim: { blue: { angle: 50, power: 72 }, red: { angle: 50, power: 72 } },
+      aiTargetAim: { angle: 50, power: 72 },
+      aiAnimTimer: 0,
+      units: { blue: [], red: [] },
+      mountain: [],
+      mtnTop: [],          // 每欄原始山頂列（用來畫洞穴背景）
+      terrainName: '',
+      caveGates: [],       // 縫隙中的倍增門（整局固定）
+      airGates: [],        // 空中倍增門（每回合重生）
+      missiles: [],
+      firingQueue: [],
+      salvoTimer: 0,
+      turnEndTimer: 0,
+      particles: [],
+      floatingTexts: [],
+      blasts: [],
+      shakeTime: 0,
+      draggingUnit: null,
+      hoverUnit: null,
+      isAimDragging: false,
+      stats: { blueMissilesFired: 0, redMissilesFired: 0, blocksDestroyed: 0, multiplierTriggers: 0 }
+    };
+
+    // ==================== 5. DOM ====================
+    const $ = id => document.getElementById(id);
+    const canvas = $('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = $('canvasWrapper');
+    const blueHud = $('blueHud'), redHud = $('redHud');
+    const blueAliveBadge = $('blueAliveBadge'), redAliveBadge = $('redAliveBadge');
+    const redTeamLabel = $('redTeamLabel');
+    const blueDots = $('blueDots'), redDots = $('redDots');
+    const phaseBadge = $('phaseBadge'), terrainBadge = $('terrainBadge'), airborneBadge = $('airborneBadge');
+    const battleLog = $('battleLog');
+    const btnModeAI = $('btnModeAI'), btnMode2P = $('btnMode2P'), btnModeMobile = $('btnModeMobile');
+    const btnSound = $('btnSound'), iconSoundOn = $('iconSoundOn'), iconSoundOff = $('iconSoundOff');
+    const btnRestart = $('btnRestart'), btnPlayAgain = $('btnPlayAgain');
+    const deployControls = $('deployControls'), battleControls = $('battleControls');
+    const deployTeamTag = $('deployTeamTag'), heroChips = $('heroChips');
+    const btnRegenMountain = $('btnRegenMountain'), btnRandomDeploy = $('btnRandomDeploy'), btnConfirmDeploy = $('btnConfirmDeploy');
+    const angleSlider = $('angleSlider'), powerSlider = $('powerSlider');
+    const angleVal = $('angleVal'), powerVal = $('powerVal');
+    const btnAngleMinus = $('btnAngleMinus'), btnAnglePlus = $('btnAnglePlus');
+    const btnPowerMinus = $('btnPowerMinus'), btnPowerPlus = $('btnPowerPlus');
+    const salvoCountText = $('salvoCountText'), btnFire = $('btnFire');
+    const victoryModal = $('victoryModal'), victoryIcon = $('victoryIcon');
+    const victoryTitle = $('victoryTitle'), victoryDesc = $('victoryDesc');
+    const statTurns = $('statTurns'), statMissiles = $('statMissiles');
+    const statBlocks = $('statBlocks'), statMultTriggers = $('statMultTriggers');
+
+    // ==================== 6. 英雄與佈陣 ====================
+    function heroOf(unit) { return HEROES[unit.index]; }
+    function shellOf(unit) { return SHELLS[heroOf(unit).shell]; }
+
+    function createInitialUnits(team) {
+      const zone = DEPLOY_ZONE[team];
+      const gy = GROUND_Y - HERO_FOOT;
+      const presets = team === 'blue'
+        ? [{ x: 95, y: gy }, { x: 160, y: gy - 120 }, { x: 225, y: gy }, { x: 290, y: gy - 170 }, { x: 350, y: gy - 70 }]
+        : [{ x: 930, y: gy - 70 }, { x: 990, y: gy - 170 }, { x: 1055, y: gy }, { x: 1120, y: gy - 120 }, { x: 1185, y: gy }];
+      return presets.map((p, i) => {
+        const hero = HEROES[i + 1];
+        return {
+          index: i + 1, team,
+          x: Math.max(zone.minX, Math.min(zone.maxX, p.x)),
+          y: Math.max(zone.minY, Math.min(zone.maxY, p.y)),
+          alive: true, hp: hero.hp, maxHp: hero.hp,
+          shield: hero.key === 'guard' ? 1 : 0,
+          recoil: 0, flash: 0, hitFlash: 0
+        };
+      });
+    }
+
+    function randomizeTeamDeployment(team) {
+      const zone = DEPLOY_ZONE[team];
+      const placed = [];
+      state.units[team].forEach((u, i) => {
+        let bx = zone.minX + 20 + i * 60, by = zone.maxY;
+        for (let attempt = 0; attempt < 160; attempt++) {
+          const rx = zone.minX + 12 + Math.random() * (zone.maxX - zone.minX - 24);
+          const ry = Math.random() < 0.35 ? zone.maxY : zone.minY + 15 + Math.random() * (zone.maxY - zone.minY - 35);
+          if (!placed.some(p => Math.hypot(p.x - rx, p.y - ry) < MIN_UNIT_DIST + 10)) { bx = rx; by = ry; break; }
+        }
+        u.x = bx; u.y = by;
+        placed.push({ x: bx, y: by });
+      });
+    }
+
+    // ==================== 7. 地形：高山體＋縫隙 ====================
+    function getMountainCellAt(x, y) {
+      if (x < MTN_START_X || x >= MTN_START_X + MTN_COLS * CELL_SIZE || y < MTN_TOP_Y || y >= GROUND_Y) return null;
+      const col = Math.floor((x - MTN_START_X) / CELL_SIZE);
+      const row = Math.floor((y - MTN_TOP_Y) / CELL_SIZE);
+      return state.mountain[row] && state.mountain[row][col] > 0 ? { row, col } : null;
+    }
+
+    function getLocalMountainPeakY(minX, maxX) {
+      const startCol = Math.max(0, Math.floor((minX - MTN_START_X) / CELL_SIZE) - 1);
+      const endCol = Math.min(MTN_COLS - 1, Math.ceil((maxX - MTN_START_X) / CELL_SIZE) + 1);
+      let highestY = GROUND_Y;
+      for (let col = startCol; col <= endCol; col++) {
+        for (let row = 0; row < MTN_ROWS; row++) {
+          if (state.mountain[row][col] > 0) {
+            highestY = Math.min(highestY, MTN_TOP_Y + row * CELL_SIZE);
+            break;
+          }
+        }
+      }
+      return highestY;
+    }
+
+    const GATE_STYLE = {
+      2: { color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.45)' },
+      3: { color: '#a855f7', glow: 'rgba(168, 85, 247, 0.5)' },
+      4: { color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.55)' },
+      5: { color: '#ec4899', glow: 'rgba(236, 72, 153, 0.55)' }
+    };
+    let gateSeq = 0;
+    function makeGate(x, y, width, height, mult, cave) {
+      return { id: `G${++gateSeq}`, x, y, width, height, mult, cave, pad: cave ? 0 : GATE_PAD, pulse: 0, ...GATE_STYLE[mult] };
+    }
+    function allGates() { return state.caveGates.concat(state.airGates); }
+
+    function createMountain() {
+      const M = Array.from({ length: MTN_ROWS }, () => Array(MTN_COLS).fill(0));
+      const archetypes = [
+        { id: 'skewed_peak', name: '歪斜孤峰' },
+        { id: 'twin_canyon', name: '雙峰峽谷' },
+        { id: 'dome', name: '巨岩穹頂' },
+        { id: 'fault_plateau', name: '斷層高台' },
+        { id: 'jagged_range', name: '鋸齒群峰' }
+      ];
+      const pick = archetypes[Math.floor(Math.random() * archetypes.length)];
+      // 山體高度不設限：24～48 列（最高直達畫面頂端）
+      const peakRows = Math.round(24 + Math.random() * (MTN_ROWS - 24));
+      const flip = Math.random() < 0.5;
+      const prm = {
+        peakPos: 0.28 + Math.random() * 0.14,
+        a1: 0.8 + Math.random() * 0.2,
+        a2: 0.65 + Math.random() * 0.3,
+        saddle: 0.18 + Math.random() * 0.12
+      };
+      const heights = [];
+      for (let col = 0; col < MTN_COLS; col++) {
+        const t = col / (MTN_COLS - 1);
+        const u = flip ? 1 - t : t;
+        const jitter = (Math.random() - 0.5) * 0.09;
+        let s;
+        if (pick.id === 'skewed_peak') {
+          const dist = Math.abs(u - prm.peakPos);
+          const slope = u < prm.peakPos ? 2.1 : 1.25;
+          s = Math.exp(-Math.pow(dist * slope * 2.1, 1.5));
+          if (u > 0.62 && u < 0.78) s += 0.12;
+        } else if (pick.id === 'twin_canyon') {
+          s = Math.max(prm.a1 * Math.exp(-Math.pow((u - 0.24) * 5.2, 2)), prm.a2 * Math.exp(-Math.pow((u - 0.76) * 5.0, 2))) + prm.saddle * 0.5;
+        } else if (pick.id === 'dome') {
+          s = Math.cos(Math.abs(u - 0.5) * Math.PI * 0.85) * 0.95;
+        } else if (pick.id === 'fault_plateau') {
+          if (u < 0.16) s = 0.1 + u * 3;
+          else if (u < 0.52) s = 0.85 + Math.sin(u * 19) * 0.06;
+          else s = Math.max(0.1, 0.72 - Math.floor((u - 0.52) * 5) * 0.16);
+        } else {
+          s = Math.max(
+            0.78 * Math.max(0, 1 - Math.abs(u - 0.18) * 5.5),
+            1.0 * Math.max(0, 1 - Math.abs(u - 0.5) * 5.0),
+            0.84 * Math.max(0, 1 - Math.abs(u - 0.82) * 5.5)
+          ) + 0.08;
+        }
+        const h = 3 + (s + jitter) * (peakRows - 3);
+        heights[col] = Math.max(2, Math.min(MTN_ROWS, Math.round(h)));
+      }
+      for (let col = 0; col < MTN_COLS; col++) {
+        for (let row = MTN_ROWS - heights[col]; row < MTN_ROWS; row++) M[row][col] = 1;
+      }
+      state.mountain = M;
+      state.mtnTop = heights.map(h => MTN_ROWS - h);
+      state.terrainName = pick.name;
+      state.caveGates = [];
+      carveFeatures();
+      assignMaterials();
+    }
+
+    function carveCell(row, col) {
+      if (row >= 0 && row < MTN_ROWS - 1 && col >= 0 && col < MTN_COLS) state.mountain[row][col] = 0;
+    }
+
+    // 在山體內挖出 2～3 個縫隙（穿山隧道／豎井／斜裂谷），縫中放高倍率倍增門
+    function carveFeatures() {
+      const types = ['tunnel', 'shaft', 'crack'].sort(() => Math.random() - 0.5);
+      const want = Math.random() < 0.5 ? 2 : 3;
+      let made = 0;
+      for (const type of types) {
+        if (made >= want) break;
+        for (let attempt = 0; attempt < 14; attempt++) {
+          const pocket = tryCarveFeature(type);
+          if (pocket && placeCaveGate(pocket)) { made++; break; }
+        }
+      }
+      // 至少要有一道縫隙門，不足就補一條豎井
+      for (let attempt = 0; state.caveGates.length === 0 && attempt < 30; attempt++) {
+        const pocket = tryCarveFeature(attempt % 2 ? 'crack' : 'shaft');
+        if (pocket) placeCaveGate(pocket);
+      }
+    }
+
+    function tryCarveFeature(type) {
+      const top = state.mtnTop;
+      if (type === 'tunnel') {
+        const r = 6 + Math.floor(Math.random() * (MTN_ROWS - 12));
+        const inside = [];
+        for (let c = 1; c < MTN_COLS - 1; c++) if (top[c] <= r - 3) inside.push(c);
+        if (inside.length < 6) return null;
+        const phi = Math.random() * 6;
+        const off = c => Math.round(Math.sin(c * 0.45 + phi));
+        const gc = inside[Math.floor(inside.length * (0.3 + Math.random() * 0.4))];
+        for (let c = 0; c < MTN_COLS; c++) for (let k = 0; k < 3; k++) carveCell(r + off(c) + k, c);
+        return { pc: gc - 1, pr: r + off(gc), w: 3, h: 3, kind: '穿山隧道' };
+      }
+      if (type === 'shaft') {
+        const c = 2 + Math.floor(Math.random() * (MTN_COLS - 5));
+        const t0 = Math.min(top[c], top[c + 1]);
+        const t1 = Math.max(top[c], top[c + 1]);
+        const bottom = t1 + 9 + Math.floor(Math.random() * 8);
+        if (bottom > MTN_ROWS - 3) return null;
+        for (let r = t0; r <= bottom; r++) { carveCell(r, c); carveCell(r, c + 1); }
+        return { pc: c, pr: bottom - 2, w: 2, h: 3, kind: '垂直豎井' };
+      }
+      // crack：從山表斜斜往下的裂谷
+      let cc = 3 + Math.floor(Math.random() * (MTN_COLS - 7));
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      const L = 10 + Math.floor(Math.random() * 7);
+      const r0 = top[cc];
+      if (r0 + L > MTN_ROWS - 3) return null;
+      const mid = Math.floor(L * 0.6);
+      let pocket = null;
+      for (let i = 0; i <= L; i++) {
+        if (i > 0 && i % 2 === 0) cc += dir;
+        if (cc < 1 || cc > MTN_COLS - 3) break;
+        carveCell(r0 + i, cc); carveCell(r0 + i, cc + 1);
+        if (i === mid) pocket = { pc: cc - 1 + (dir > 0 ? 1 : 0), pr: r0 + i - 1, w: 3, h: 3, kind: '斜裂谷' };
+      }
+      return pocket;
+    }
+
+    function placeCaveGate(p) {
+      const pc = Math.max(0, Math.min(MTN_COLS - p.w, p.pc));
+      const pr = Math.max(0, Math.min(MTN_ROWS - 1 - p.h, p.pr));
+      const left = MTN_START_X + pc * CELL_SIZE;
+      const topY = MTN_TOP_Y + pr * CELL_SIZE;
+      const cx = left + (p.w * CELL_SIZE) / 2;
+      const cy = topY + (p.h * CELL_SIZE) / 2;
+      if (state.caveGates.some(g => Math.hypot(g.x + g.width / 2 - cx, g.y + g.height / 2 - cy) < 70)) return false;
+      for (let r = pr; r < pr + p.h; r++) for (let c = pc; c < pc + p.w; c++) carveCell(r, c);
+      const multPool = [3, 3, 4, 4, 5];
+      const mult = multPool[Math.floor(Math.random() * multPool.length)];
+      const gate = makeGate(left + 4, topY + 4, p.w * CELL_SIZE - 8, p.h * CELL_SIZE - 8, mult, true);
+      gate.kind = p.kind;
+      state.caveGates.push(gate);
+      return true;
+    }
+
+    // 材質：3 = 表層苔岩、2 = 次表層岩殼、1 = 深層岩心
+    function assignMaterials() {
+      const M = state.mountain;
+      for (let row = 0; row < MTN_ROWS; row++) {
+        for (let col = 0; col < MTN_COLS; col++) {
+          if (M[row][col] === 0) continue;
+          if (row === 0 || M[row - 1][col] === 0) M[row][col] = 3;
+          else if (row <= 1 || M[row - 2][col] === 0) M[row][col] = 2;
+          else M[row][col] = 1;
+        }
+      }
+    }
+
+    // 空中倍增門（每回合重生；山太高沒有空間時就少放）
+    function spawnAirGates() {
+      state.airGates = [];
+      const count = Math.random() < 0.5 ? 1 : 2;
+      const zones = count === 1 ? [{ minX: 500, maxX: 760 }] : [{ minX: 470, maxX: 600 }, { minX: 660, maxX: 790 }];
+      const minTop = 30, height = 62, width = 18;
+      zones.forEach(z => {
+        const x = z.minX + Math.random() * (z.maxX - z.minX);
+        const peakY = getLocalMountainPeakY(x - 6, x + width + 6);
+        const maxBottom = Math.min(peakY - 16, GROUND_Y - 80);
+        const availH = maxBottom - height - minTop;
+        if (availH < 0) return;
+        const y = minTop + Math.random() * availH;
+        state.airGates.push(makeGate(x, y, width, height, Math.random() < 0.35 ? 3 : 2, false));
+      });
+    }
+
+    // ==================== 8. 遊戲流程 ====================
+    function resetGame() {
+      state.phase = 'deploy_blue';
+      state.turn = 'blue';
+      state.turnNumber = 1;
+      state.aim.blue = { angle: 50, power: 72 };
+      state.aim.red = { angle: 50, power: 72 };
+      state.missiles = [];
+      state.firingQueue = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.blasts = [];
+      state.shakeTime = 0;
+      state.draggingUnit = null;
+      state.hoverUnit = null;
+      state.isAimDragging = false;
+      state.stats = { blueMissilesFired: 0, redMissilesFired: 0, blocksDestroyed: 0, multiplierTriggers: 0 };
+      victoryModal.classList.add('hidden');
+      state.units.blue = createInitialUnits('blue');
+      state.units.red = createInitialUnits('red');
+      createMountain();
+      state.airGates = [];
+      setLog(`【佈陣・${state.terrainName}】拖曳 5 位英雄到部署區；滑鼠移到英雄身上可看能力。山中縫隙藏有 ×3～×5 倍增門。`);
+      syncUI();
+    }
+
+    function confirmDeployment() {
+      sfx.playClick();
+      if (state.phase === 'deploy_blue') {
+        if (state.mode === 'ai') {
+          randomizeTeamDeployment('red');
+          startBattleTurn('blue');
+        } else {
+          state.phase = 'deploy_red';
+          setLog('【佈陣】請紅方玩家拖曳右側英雄至部署區，完成後點擊「確認佈陣」。');
+          syncUI();
+        }
+      } else if (state.phase === 'deploy_red') {
+        startBattleTurn('blue');
+      }
+    }
+
+    function startBattleTurn(team) {
+      state.turn = team;
+      spawnAirGates();
+      // 盾衛護盾每輪充能
+      ['blue', 'red'].forEach(t => state.units[t].forEach(u => {
+        if (heroOf(u).key === 'guard') u.shield = u.alive ? 1 : 0;
+      }));
+      if (state.mode === 'ai' && team === 'red') {
+        state.phase = 'ai_aiming';
+        prepareAIAim();
+        setLog('紅方 AI 正依各英雄彈種與縫隙倍增門計算彈道…');
+      } else {
+        state.phase = 'aiming';
+        const name = team === 'blue' ? '藍方' : '紅方';
+        setLog(`第 ${state.turnNumber} 回合・${name}行動！各英雄彈速不同，注意每條預覽軌跡。`);
+      }
+      syncUI();
+    }
+
+    function getAliveUnits(team) { return state.units[team].filter(u => u.alive); }
+    function setLog(msg) { battleLog.textContent = msg; }
+
+    function buildHeroChips() {
+      heroChips.innerHTML = '';
+      Object.keys(HEROES).forEach(idx => {
+        const h = HEROES[idx];
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center gap-1.5 bg-slate-900/80 border border-slate-700 rounded-lg px-2 py-1';
+        chip.title = `${h.name}（${h.role}）HP ${h.hp}・彈速 ×${h.speedMul}・${SHELLS[h.shell].label}\n${h.desc}`;
+        chip.innerHTML = `<span class="w-5 h-5 rounded bg-slate-700 text-[11px] font-black text-white flex items-center justify-center">${idx}</span>` +
+          `<span class="text-xs font-bold text-white">${h.name}</span>` +
+          `<span class="text-[11px] text-slate-400">${h.role}・${SHELLS[h.shell].label}・HP${h.hp}</span>`;
+        heroChips.appendChild(chip);
+      });
+    }
+
+    function syncUI() {
+      const blueAlive = getAliveUnits('blue').length;
+      const redAlive = getAliveUnits('red').length;
+      blueAliveBadge.textContent = `${blueAlive}/5`;
+      redAliveBadge.textContent = `${redAlive}/5`;
+      redTeamLabel.textContent = state.mode === 'ai' ? '紅方 (AI)' : '紅方';
+      btnModeMobile.textContent = state.mode === 'ai' ? '切換 2P' : '切換 AI';
+      terrainBadge.textContent = `地形：${state.terrainName}・縫隙門 ${state.caveGates.length}`;
+
+      const dots = (el, team, on, glow) => {
+        el.innerHTML = '';
+        state.units[team].forEach(u => {
+          const d = document.createElement('div');
+          const cls = !u.alive ? 'bg-slate-800' : (u.hp < u.maxHp ? 'bg-amber-400' : `${on} ${glow}`);
+          d.className = `w-3.5 h-1.5 rounded-full ${cls}`;
+          d.title = `${u.index} ${heroOf(u).name} HP ${Math.max(0, u.hp)}/${u.maxHp}`;
+          el.appendChild(d);
+        });
+      };
+      dots(blueDots, 'blue', 'bg-sky-400', 'shadow-[0_0_6px_rgba(56,189,248,0.8)]');
+      dots(redDots, 'red', 'bg-rose-500', 'shadow-[0_0_6px_rgba(244,63,94,0.8)]');
+
+      const isDeploy = state.phase === 'deploy_blue' || state.phase === 'deploy_red';
+      deployControls.classList.toggle('hidden', !isDeploy);
+      battleControls.classList.toggle('hidden', isDeploy);
+
+      const activeTeam = state.phase === 'deploy_red' ? 'red' : (state.phase === 'deploy_blue' ? 'blue' : state.turn);
+      const isBlue = activeTeam === 'blue';
+      const over = state.phase === 'gameover';
+      blueHud.classList.toggle('ring-2', isBlue && !over);
+      blueHud.classList.toggle('ring-sky-400/70', isBlue && !over);
+      redHud.classList.toggle('ring-2', !isBlue && !over);
+      redHud.classList.toggle('ring-rose-500/70', !isBlue && !over);
+      const teamBadge = isBlue ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+
+      if (isDeploy) {
+        phaseBadge.textContent = state.phase === 'deploy_blue' ? '佈陣階段・藍方部署' : '佈陣階段・紅方部署';
+        phaseBadge.className = `px-3 py-0.5 rounded-full text-xs sm:text-sm font-black tracking-wide border ${teamBadge}`;
+        deployTeamTag.textContent = isBlue ? '藍方佈陣中' : '紅方佈陣中';
+        deployTeamTag.className = `px-2.5 py-1 rounded-lg text-xs font-black border ${teamBadge}`;
+        btnConfirmDeploy.className = `px-5 py-2 rounded-xl font-black text-xs sm:text-sm active:scale-95 transition-all shadow-lg ${
+          isBlue ? 'text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 shadow-sky-500/25'
+                 : 'text-white bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 shadow-rose-500/25'}`;
+      } else {
+        const teamText = isBlue ? '藍方行動' : (state.mode === 'ai' ? '紅方 (AI) 行動' : '紅方行動');
+        phaseBadge.textContent = `第 ${state.turnNumber} 回合・${teamText}`;
+        phaseBadge.className = `px-3 py-0.5 rounded-full text-xs sm:text-sm font-black tracking-wide border ${teamBadge}`;
+        const curAim = state.aim[state.turn];
+        angleSlider.value = Math.round(curAim.angle);
+        powerSlider.value = Math.round(curAim.power);
+        angleVal.textContent = `${Math.round(curAim.angle)}°`;
+        powerVal.textContent = `${Math.round(curAim.power)}%`;
+        angleSlider.classList.toggle('red-slider', !isBlue);
+        powerSlider.classList.toggle('red-slider', !isBlue);
+        const valCls = isBlue ? 'text-sky-400' : 'text-rose-400';
+        angleVal.className = `font-mono font-extrabold w-9 text-center ${valCls}`;
+        powerVal.className = `font-mono font-extrabold w-10 text-center ${valCls}`;
+        const canControl = state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red');
+        [angleSlider, powerSlider, btnAngleMinus, btnAnglePlus, btnPowerMinus, btnPowerPlus, btnFire].forEach(el => { el.disabled = !canControl; });
+        btnFire.className = `flex-1 py-2.5 px-4 rounded-xl font-black text-sm sm:text-base tracking-wider text-white active:scale-95 transition-all shadow-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 ${
+          isBlue ? 'bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 shadow-sky-500/30'
+                 : 'bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 shadow-rose-500/30'}`;
+        salvoCountText.textContent = getAliveUnits(state.turn).length;
+      }
+      airborneBadge.textContent = `空中飛彈：${state.missiles.length}`;
+    }
+
+    // ==================== 9. 發射與彈種 ====================
+    function getVelocityFromAim(unit, angleDeg, powerPct) {
+      const hero = heroOf(unit);
+      const speed = (MIN_SPEED + (powerPct / 100) * (MAX_SPEED - MIN_SPEED)) * hero.speedMul;
+      const rad = (angleDeg * Math.PI) / 180;
+      const dir = unit.team === 'blue' ? 1 : -1;
+      return { vx: Math.cos(rad) * speed * dir, vy: -Math.sin(rad) * speed };
+    }
+
+    function getWeaponPivot(unit) {
+      const dir = unit.team === 'blue' ? 1 : -1;
+      return { x: unit.x + 5 * dir, y: unit.y - 2 };
+    }
+
+    function getUnitMuzzlePos(unit, angleDeg) {
+      const rad = (angleDeg * Math.PI) / 180;
+      const dir = unit.team === 'blue' ? 1 : -1;
+      const p = getWeaponPivot(unit);
+      const len = heroOf(unit).weapon.len;
+      return { x: p.x + Math.cos(rad) * len * dir, y: p.y - Math.sin(rad) * len };
+    }
+
+    function createMissile(unit, x, y, vx, vy) {
+      const hero = heroOf(unit);
+      const shell = SHELLS[hero.shell];
+      return {
+        team: unit.team, x, y, vx, vy,
+        grav: GRAVITY * hero.gravMul,
+        shell: hero.shell,
+        damage: shell.damage,
+        hitPad: shell.hitPad,
+        size: shell.size,
+        pierceLeft: shell.pierce,
+        splitBonus: shell.splitBonus,
+        age: 0,
+        trail: [{ x, y }],
+        passedGates: new Set()
+      };
+    }
+
+    function pushMissile(m) {
+      if (state.missiles.length >= MAX_ACTIVE_MISSILES) return false;
+      state.missiles.push(m);
+      if (m.team === 'blue') state.stats.blueMissilesFired++;
+      else state.stats.redMissilesFired++;
+      return true;
+    }
+
+    function fireHero(unit) {
+      const shell = shellOf(unit);
+      const aim = state.aim[unit.team];
+      const muzzle = getUnitMuzzlePos(unit, aim.angle);
+      const v = getVelocityFromAim(unit, aim.angle, aim.power);
+      const baseAng = Math.atan2(v.vy, v.vx);
+      const spd = Math.hypot(v.vx, v.vy);
+      const offsets = shell.pellets > 1 ? [-0.055, 0, 0.055] : [0];
+      offsets.forEach(o => pushMissile(createMissile(unit, muzzle.x, muzzle.y, Math.cos(baseAng + o) * spd, Math.sin(baseAng + o) * spd)));
+      unit.recoil = 1.0;
+      unit.flash = 1.0;
+      sfx.playLaunch(heroOf(unit).shell);
+      spawnParticles(muzzle.x, muzzle.y, unit.team === 'blue' ? '#7dd3fc' : '#fda4af', 6, 0.55);
+    }
+
+    function startSalvo() {
+      if (state.phase !== 'aiming' && state.phase !== 'ai_aiming') return;
+      const alive = getAliveUnits(state.turn);
+      if (alive.length === 0) return;
+      state.phase = 'firing';
+      state.firingQueue = [...alive];
+      state.salvoTimer = 0;
+      state.turnEndTimer = 0;
+      setLog(`${state.turn === 'blue' ? '藍方' : '紅方'} ${alive.length} 位英雄依序開火！`);
+      syncUI();
+    }
+
+    function spawnParticles(x, y, color, count = 10, speedScale = 1) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = (45 + Math.random() * 165) * speedScale;
+        state.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 35, size: 2.5 + Math.random() * 3.8, color, life: 0.4 + Math.random() * 0.35, maxLife: 0.75 });
+      }
+    }
+    function addFloatingText(x, y, text, color) { state.floatingTexts.push({ x, y, text, color, life: 1.0 }); }
+
+    // ==================== 10. 傷害、護盾、破壞 ====================
+    function destroyCell(row, col, withParticles) {
+      if (!(state.mountain[row] && state.mountain[row][col] > 0)) return false;
+      state.mountain[row][col] = 0;
+      state.stats.blocksDestroyed++;
+      if (withParticles) {
+        spawnParticles(MTN_START_X + col * CELL_SIZE + CELL_SIZE / 2, MTN_TOP_Y + row * CELL_SIZE + CELL_SIZE / 2, '#94a3b8', 4, 0.7);
+      }
+      return true;
+    }
+
+    function destroyCircle(x, y, r) {
+      const c0 = Math.floor((x - r - MTN_START_X) / CELL_SIZE), c1 = Math.floor((x + r - MTN_START_X) / CELL_SIZE);
+      const r0 = Math.floor((y - r - MTN_TOP_Y) / CELL_SIZE), r1 = Math.floor((y + r - MTN_TOP_Y) / CELL_SIZE);
+      let n = 0;
+      for (let row = r0; row <= r1; row++) {
+        for (let col = c0; col <= c1; col++) {
+          if (col < 0 || col >= MTN_COLS) continue;
+          const cx = MTN_START_X + col * CELL_SIZE + CELL_SIZE / 2;
+          const cy = MTN_TOP_Y + row * CELL_SIZE + CELL_SIZE / 2;
+          if (Math.hypot(cx - x, cy - y) <= r && destroyCell(row, col, n % 2 === 0)) n++;
+        }
+      }
+      if (n) sfx.playRockBreak();
+      return n;
+    }
+
+    function damageUnit(unit, dmg, attackerTeam) {
+      if (!unit.alive) return;
+      // 盾衛護盾：替範圍內的隊友（不含自己）擋下一次
+      const guard = state.units[unit.team].find(u => u.alive && heroOf(u).key === 'guard');
+      if (guard && guard !== unit && guard.shield > 0 && Math.hypot(guard.x - unit.x, guard.y - unit.y) <= SHIELD_RANGE) {
+        guard.shield = 0;
+        sfx.playShield();
+        addFloatingText(unit.x, unit.y - 34, '護盾抵擋!', '#fde68a');
+        spawnParticles(unit.x, unit.y - 4, '#fde68a', 14, 0.9);
+        setLog(`${guard.index}號 ${heroOf(guard).name} 的護盾替 ${unit.index}號 ${heroOf(unit).name} 擋下攻擊！`);
+        return;
+      }
+      unit.hp -= dmg;
+      unit.hitFlash = 1.0;
+      sfx.playHitUnit();
+      const teamColor = unit.team === 'blue' ? '#38bdf8' : '#f43f5e';
+      const who = `${unit.index}號 ${heroOf(unit).name}`;
+      const by = attackerTeam === 'blue' ? '藍方' : '紅方';
+      if (unit.hp <= 0) {
+        unit.alive = false;
+        unit.shield = 0;
+        state.shakeTime = 0.24;
+        spawnParticles(unit.x, unit.y, teamColor, 22, 1.3);
+        spawnParticles(unit.x, unit.y, '#facc15', 10, 1.1);
+        addFloatingText(unit.x, unit.y - 34, `${heroOf(unit).name} 倒下!`, '#fde047');
+        setLog(`${by}命中！擊倒敵方 ${who}！`);
+      } else {
+        state.shakeTime = 0.12;
+        spawnParticles(unit.x, unit.y, teamColor, 10, 0.9);
+        addFloatingText(unit.x, unit.y - 34, `-${dmg}`, '#fca5a5');
+        setLog(`${by}命中敵方 ${who}，剩餘 HP ${unit.hp}。`);
+      }
+      syncUI();
+    }
+
+    function explode(m) {
+      destroyCircle(m.x, m.y, BLAST_RADIUS);
+      state.blasts.push({ x: m.x, y: m.y, r: BLAST_RADIUS, life: 0.35 });
+      spawnParticles(m.x, m.y, '#fb923c', 18, 1.2);
+      spawnParticles(m.x, m.y, '#fde047', 8, 0.9);
+      sfx.playBlast();
+      state.shakeTime = Math.max(state.shakeTime, 0.16);
+      const enemyTeam = m.team === 'blue' ? 'red' : 'blue';
+      state.units[enemyTeam].forEach(u => {
+        if (u.alive && Math.hypot(u.x - m.x, u.y - 4 - m.y) <= BLAST_RADIUS + UNIT_RADIUS) damageUnit(u, m.damage, m.team);
+      });
+    }
+
+    // 單一子步的碰撞處理；回傳 true 表示飛彈已銷毀
+    function resolveMissileCollisions(m, spawned) {
+      // 1) 倍增門
+      for (const g of allGates()) {
+        if (!m.passedGates.has(g.id) && m.x >= g.x - g.pad && m.x <= g.x + g.width + g.pad && m.y >= g.y && m.y <= g.y + g.height) {
+          m.passedGates.add(g.id);
+          g.pulse = 1.0;
+          state.stats.multiplierTriggers++;
+          sfx.playMultiply(g.mult);
+          const extra = g.mult - 1 + m.splitBonus;
+          addFloatingText(g.x + g.width / 2, g.y - 8, m.splitBonus ? `×${g.mult}+1!` : `×${g.mult}!`, g.color);
+          spawnParticles(m.x, m.y, g.color, 8, 0.75);
+          const baseAngle = Math.atan2(m.vy, m.vx);
+          const baseSpeed = Math.hypot(m.vx, m.vy);
+          const spread = g.cave ? 0.045 : 0.06;
+          for (let k = 0; k < extra; k++) {
+            const offsetIdx = k - (extra - 1) / 2;
+            const a = baseAngle + offsetIdx * spread + (Math.random() * 0.03 - 0.015);
+            const s = baseSpeed * (0.97 + Math.random() * 0.06);
+            spawned.push({
+              ...m,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              trail: [{ x: m.x, y: m.y }],
+              passedGates: new Set(m.passedGates)
+            });
+          }
+        }
+      }
+
+      // 2) 山體
+      const cell = getMountainCellAt(m.x, m.y);
+      if (cell) {
+        if (m.shell === 'pierce' && m.pierceLeft > 0) {
+          destroyCell(cell.row, cell.col, true);
+          sfx.playRockBreak();
+          m.pierceLeft--;
+          return false;
+        }
+        if (m.shell === 'blast') { explode(m); return true; }
+        if (m.shell === 'big') {
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) destroyCell(cell.row + dr, cell.col + dc, (dr + dc) % 2 === 0);
+          state.shakeTime = Math.max(state.shakeTime, 0.1);
+        } else {
+          destroyCell(cell.row, cell.col, true);
+        }
+        sfx.playRockBreak();
+        return true;
+      }
+
+      // 3) 敵方英雄（關閉友軍誤傷）
+      const enemyTeam = m.team === 'blue' ? 'red' : 'blue';
+      for (const u of state.units[enemyTeam]) {
+        if (!u.alive) continue;
+        if (Math.hypot(m.x - u.x, m.y - (u.y - 4)) <= UNIT_RADIUS + m.hitPad) {
+          if (m.shell === 'blast') explode(m);
+          else damageUnit(u, m.damage, m.team);
+          return true;
+        }
+      }
+
+      // 4) 地面與邊界
+      if (m.y >= GROUND_Y) {
+        if (m.shell === 'blast') explode(m);
+        else spawnParticles(m.x, GROUND_Y - 2, '#cbd5e1', 6, 0.55);
+        return true;
+      }
+      return m.x < -80 || m.x > WORLD_W + 80 || m.age > MISSILE_MAX_AGE;
+    }
+
+    // ==================== 11. AI ====================
+    function prepareAIAim() {
+      const reds = getAliveUnits('red');
+      const blues = getAliveUnits('blue');
+      if (!reds.length || !blues.length) return;
+      const gates = allGates();
+      let best = { angle: 55, power: 75, score: -Infinity };
+      for (let angle = 14; angle <= 82; angle += 4) {
+        for (let power = 34; power <= 100; power += 5) {
+          let total = 0;
+          for (const shooter of reds) total += simulateShot(shooter, angle, power, blues, gates);
+          if (total > best.score) best = { angle, power, score: total };
+        }
+      }
+      state.aiTargetAim.angle = Math.max(6, Math.min(84, best.angle + (Math.random() * 3.2 - 1.6)));
+      state.aiTargetAim.power = Math.max(22, Math.min(100, best.power + (Math.random() * 4 - 2)));
+      state.aiAnimTimer = 0.9;
+    }
+
+    function simulateShot(shooter, angle, power, enemies, gates) {
+      const shell = shellOf(shooter);
+      const muzzle = getUnitMuzzlePos(shooter, angle);
+      const vel = getVelocityFromAim(shooter, angle, power);
+      const g = GRAVITY * heroOf(shooter).gravMul;
+      let x = muzzle.x, y = muzzle.y, vx = vel.vx, vy = vel.vy;
+      const dt = AI_SIM_DT;
+      const maxSteps = Math.ceil(6 / dt);
+      let mult = 1, gateScore = 0, terrainScore = 0, minDist = Infinity;
+      let pierce = shell.pierce, lastCell = -1;
+      let impact = null;
+      const hitGates = new Set();
+
+      for (let step = 0; step < maxSteps; step++) {
+        vy += g * dt; x += vx * dt; y += vy * dt;
+        for (const gt of gates) {
+          if (!hitGates.has(gt.id) && x >= gt.x - gt.pad && x <= gt.x + gt.width + gt.pad && y >= gt.y && y <= gt.y + gt.height) {
+            hitGates.add(gt.id);
+            mult *= gt.mult + shell.splitBonus;
+            gateScore += gt.mult * (gt.cave ? 60 : 45);
+          }
+        }
+        const cell = getMountainCellAt(x, y);
+        if (cell) {
+          const key = cell.row * MTN_COLS + cell.col;
+          if (key !== lastCell) {
+            lastCell = key;
+            if (pierce > 0) { pierce--; }
+            else {
+              impact = { x, y };
+              terrainScore = (shell.blast || shell.area) ? 8 : (cell.row < state.mtnTop[cell.col] + 4 ? 4 : -10);
+              break;
+            }
+          }
+        }
+        for (const e of enemies) {
+          const d = Math.hypot(x - e.x, y - (e.y - 4));
+          if (d <= UNIT_RADIUS + shell.hitPad) return gateScore + 220 * Math.min(mult, 4) * shell.damage;
+          if (d < minDist) minDist = d;
+        }
+        if (y >= GROUND_Y) { impact = { x, y }; break; }
+        if (x < -80 || x > WORLD_W + 80) break;
+      }
+      if (shell.blast && impact) {
+        for (const e of enemies) {
+          if (Math.hypot(e.x - impact.x, e.y - 4 - impact.y) <= BLAST_RADIUS + UNIT_RADIUS) return gateScore + 200 * Math.min(mult, 4);
+        }
+      }
+      const proximity = Math.max(0, 80 - minDist) * 1.4 * Math.min(mult, 3);
+      return gateScore + terrainScore + proximity;
+    }
+
+    // ==================== 12. Update ====================
+    function update(dt) {
+      if (state.shakeTime > 0) state.shakeTime = Math.max(0, state.shakeTime - dt);
+      allGates().forEach(g => { if (g.pulse > 0) g.pulse = Math.max(0, g.pulse - dt * 2.5); });
+      ['blue', 'red'].forEach(team => state.units[team].forEach(u => {
+        if (u.recoil > 0) u.recoil = Math.max(0, u.recoil - dt * 4.5);
+        if (u.flash > 0) u.flash = Math.max(0, u.flash - dt * 4.0);
+        if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - dt * 4.0);
+      }));
+
+      if (state.phase === 'ai_aiming') {
+        state.aim.red.angle += (state.aiTargetAim.angle - state.aim.red.angle) * Math.min(1, dt * 6);
+        state.aim.red.power += (state.aiTargetAim.power - state.aim.red.power) * Math.min(1, dt * 6);
+        state.aiAnimTimer -= dt;
+        angleSlider.value = Math.round(state.aim.red.angle);
+        powerSlider.value = Math.round(state.aim.red.power);
+        angleVal.textContent = `${Math.round(state.aim.red.angle)}°`;
+        powerVal.textContent = `${Math.round(state.aim.red.power)}%`;
+        if (state.aiAnimTimer <= 0) {
+          state.aim.red.angle = state.aiTargetAim.angle;
+          state.aim.red.power = state.aiTargetAim.power;
+          startSalvo();
+        }
+      }
+
+      if (state.phase === 'firing' && state.firingQueue.length > 0) {
+        state.salvoTimer -= dt;
+        if (state.salvoTimer <= 0) {
+          const shooter = state.firingQueue.shift();
+          if (shooter && shooter.alive) fireHero(shooter);
+          state.salvoTimer = 0.18;
+        }
+      }
+
+      const next = [];
+      const spawned = [];
+      for (const m of state.missiles) {
+        m.age += dt;
+        const travel = Math.hypot(m.vx, m.vy) * dt;
+        const subSteps = Math.max(1, Math.ceil(travel / MAX_SUBSTEP_DIST));
+        const h = dt / subSteps;
+        let destroyed = false;
+        for (let s = 0; s < subSteps && !destroyed; s++) {
+          m.vy += m.grav * h;
+          m.x += m.vx * h;
+          m.y += m.vy * h;
+          destroyed = resolveMissileCollisions(m, spawned);
+        }
+        m.trail.push({ x: m.x, y: m.y });
+        if (m.trail.length > 13) m.trail.shift();
+        if (!destroyed) next.push(m);
+      }
+      for (const nm of spawned) {
+        if (next.length >= MAX_ACTIVE_MISSILES) break;
+        next.push(nm);
+        if (nm.team === 'blue') state.stats.blueMissilesFired++;
+        else state.stats.redMissilesFired++;
+      }
+      state.missiles = next;
+      if (state.phase === 'firing') airborneBadge.textContent = `空中飛彈：${state.missiles.length}`;
+
+      state.particles = state.particles.filter(p => {
+        p.life -= dt; p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        return p.life > 0;
+      });
+      state.floatingTexts = state.floatingTexts.filter(ft => { ft.life -= dt; ft.y -= 38 * dt; return ft.life > 0; });
+      state.blasts = state.blasts.filter(b => { b.life -= dt; return b.life > 0; });
+
+      if (state.phase === 'firing' && state.firingQueue.length === 0 && state.missiles.length === 0) {
+        state.turnEndTimer += dt;
+        if (state.turnEndTimer >= 0.5) finishTurn();
+      }
+    }
+
+    function finishTurn() {
+      const blueAlive = getAliveUnits('blue').length;
+      const redAlive = getAliveUnits('red').length;
+      if (blueAlive === 0 || redAlive === 0) {
+        state.phase = 'gameover';
+        sfx.playVictory();
+        const blueWon = redAlive === 0;
+        victoryTitle.textContent = blueWon ? '藍方獲勝！' : (state.mode === 'ai' ? '紅方 (AI) 獲勝！' : '紅方獲勝！');
+        const survivors = getAliveUnits(blueWon ? 'blue' : 'red').map(u => heroOf(u).name).join('、');
+        victoryDesc.textContent = `存活英雄：${survivors || '—'}`;
+        victoryIcon.className = `w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl mb-3 border ${blueWon ? 'bg-sky-500/20 border-sky-400/40' : 'bg-rose-500/20 border-rose-500/40'}`;
+        statTurns.textContent = state.turnNumber;
+        statMissiles.textContent = `${state.stats.blueMissilesFired} / ${state.stats.redMissilesFired}`;
+        statBlocks.textContent = state.stats.blocksDestroyed;
+        statMultTriggers.textContent = state.stats.multiplierTriggers;
+        victoryModal.classList.remove('hidden');
+        setLog(victoryTitle.textContent);
+        syncUI();
+        return;
+      }
+      const nextTeam = state.turn === 'blue' ? 'red' : 'blue';
+      if (nextTeam === 'blue') state.turnNumber++;
+      startBattleTurn(nextTeam);
+    }
+
+    // ==================== 13. Render ====================
+    function getViewTransform() {
+      const scale = Math.min(canvas.width / WORLD_W, canvas.height / WORLD_H);
+      return { scale, offsetX: (canvas.width - WORLD_W * scale) / 2, offsetY: (canvas.height - WORLD_H * scale) / 2 };
+    }
+
+    function render() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const tw = Math.max(1, Math.round(rect.width * dpr));
+      const th = Math.max(1, Math.round(rect.height * dpr));
+      if (canvas.width !== tw || canvas.height !== th) { canvas.width = tw; canvas.height = th; }
+      const { scale, offsetX, offsetY } = getViewTransform();
+
+      ctx.save();
+      ctx.fillStyle = '#090e1a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+      ctx.imageSmoothingEnabled = false;
+      if (state.shakeTime > 0) {
+        const mag = state.shakeTime * 16;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      // 1. 底圖
+      const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+      bg.addColorStop(0, '#0b1324');
+      bg.addColorStop(1, '#101b30');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.26)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= WORLD_W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); }
+      for (let y = GROUND_Y % 40; y <= GROUND_Y; y += 40) { ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); }
+      ctx.stroke();
+
+      // 2. 地面
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(WORLD_W, GROUND_Y);
+      ctx.stroke();
+
+      // 3. 部署區
+      if (state.phase === 'deploy_blue' || state.phase === 'deploy_red') {
+        drawDeploymentZone('blue', state.phase === 'deploy_blue');
+        if (state.mode === '2p') drawDeploymentZone('red', state.phase === 'deploy_red');
+      }
+
+      // 4. 山體（縫隙與被挖開的洞以暗色洞穴背景呈現）
+      for (let row = 0; row < MTN_ROWS; row++) {
+        for (let col = 0; col < MTN_COLS; col++) {
+          const cell = state.mountain[row][col];
+          const bx = MTN_START_X + col * CELL_SIZE;
+          const by = MTN_TOP_Y + row * CELL_SIZE;
+          if (cell === 0) {
+            if (row >= state.mtnTop[col]) {
+              ctx.fillStyle = 'rgba(3, 7, 16, 0.78)';
+              ctx.fillRect(bx, by, CELL_SIZE, CELL_SIZE);
+            }
+            continue;
+          }
+          if (cell === 3) { ctx.fillStyle = '#4f6d6a'; ctx.strokeStyle = '#6ee7b7'; }
+          else if (cell === 2) { ctx.fillStyle = '#475569'; ctx.strokeStyle = '#64748b'; }
+          else { ctx.fillStyle = '#2b374b'; ctx.strokeStyle = '#1e293b'; }
+          ctx.fillRect(bx + 0.7, by + 0.7, CELL_SIZE - 1.4, CELL_SIZE - 1.4);
+          ctx.lineWidth = cell === 3 ? 0.9 : 0.7;
+          ctx.strokeRect(bx + 0.7, by + 0.7, CELL_SIZE - 1.4, CELL_SIZE - 1.4);
+        }
+      }
+
+      // 5. 倍增門
+      allGates().forEach(drawGate);
+
+      // 6. 英雄
+      if (state.phase !== 'deploy_blue' && state.phase !== 'deploy_red') drawShieldDomes();
+      drawTeamUnits('blue');
+      if (!(state.mode === 'ai' && state.phase === 'deploy_blue')) drawTeamUnits('red');
+
+      // 7. 軌跡預覽
+      if (state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) drawMultiTrajectoryPreview(state.turn);
+
+      // 8. 爆炸
+      state.blasts.forEach(b => {
+        const t = 1 - b.life / 0.35;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life / 0.35);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.5 + t * 0.6), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.6 + t * 0.6), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      });
+
+      // 9. 飛彈
+      state.missiles.forEach(drawMissile);
+
+      // 10. 粒子與文字
+      state.particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+      state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = '900 17px "Noto Sans TC", Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      // 11. 飛出畫面上方的飛彈指示
+      state.missiles.forEach(m => {
+        if (m.y >= 0) return;
+        const x = Math.max(10, Math.min(WORLD_W - 10, m.x));
+        ctx.fillStyle = m.team === 'blue' ? '#38bdf8' : '#f43f5e';
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(x, 3); ctx.lineTo(x - 6, 13); ctx.lineTo(x + 6, 13);
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      // 12. 英雄資訊卡
+      if (state.hoverUnit && !state.draggingUnit) drawHeroTooltip(state.hoverUnit);
+
+      ctx.restore();
+    }
+
+    function drawDeploymentZone(team, active) {
+      const z = DEPLOY_ZONE[team];
+      const color = team === 'blue' ? '#38bdf8' : '#f43f5e';
+      const fill = team === 'blue' ? 'rgba(56, 189, 248, 0.06)' : 'rgba(244, 63, 94, 0.06)';
+      const x = z.minX - 18, y = z.minY - 30, w = (z.maxX - z.minX) + 36, h = GROUND_Y - y;
+      ctx.save();
+      ctx.fillStyle = active ? fill : 'rgba(15, 23, 42, 0.25)';
+      ctx.fillRect(x, y, w, h);
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = active ? color : 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = active ? 2.2 : 1.2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.setLineDash([]);
+      ctx.fillStyle = active ? color : 'rgba(148, 163, 184, 0.5)';
+      ctx.font = '700 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(team === 'blue' ? '藍方部署區（可架高台）' : '紅方部署區（可架高台）', (z.minX + z.maxX) / 2, y - 8);
+      ctx.restore();
+    }
+
+    function drawGate(g) {
+      ctx.save();
+      const expand = g.pulse * 6;
+      ctx.shadowColor = g.color;
+      ctx.shadowBlur = 14 + g.pulse * 16;
+      ctx.fillStyle = g.glow;
+      ctx.fillRect(g.x - expand / 2, g.y - expand / 2, g.width + expand, g.height + expand);
+      ctx.fillStyle = g.color;
+      if (g.cave) {
+        ctx.fillRect(g.x - 2, g.y - 2, g.width + 4, 3);
+        ctx.fillRect(g.x - 2, g.y + g.height - 1, g.width + 4, 3);
+      } else {
+        ctx.fillRect(g.x - 4, g.y - 4, g.width + 8, 5);
+        ctx.fillRect(g.x - 4, g.y + g.height - 1, g.width + 8, 5);
+      }
+      ctx.shadowBlur = 0;
+      const bw = g.cave ? 28 : g.width + 26;
+      const bh = g.cave ? 17 : 24;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(g.x + g.width / 2 - bw / 2, g.y + g.height / 2 - bh / 2, bw, bh, 6);
+      ctx.fill();
+      ctx.strokeStyle = g.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = g.cave ? '800 11px Inter, sans-serif' : '800 14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`×${g.mult}`, g.x + g.width / 2, g.y + g.height / 2 + 1);
+      ctx.restore();
+    }
+
+    function drawShieldDomes() {
+      ['blue', 'red'].forEach(team => {
+        if (state.mode === 'ai' && team === 'red' && state.phase === 'deploy_blue') return;
+        state.units[team].forEach(u => {
+          if (!u.alive || heroOf(u).key !== 'guard' || u.shield <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = 0.18 + Math.sin(performance.now() / 300) * 0.05;
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(u.x, u.y - 4, SHIELD_RANGE, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.55;
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+        });
+      });
+    }
+
+    function drawTeamUnits(team) {
+      const isBlue = team === 'blue';
+      const dir = isBlue ? 1 : -1;
+      const tp = TEAM_PAL[team];
+      const rad = (state.aim[team].angle * Math.PI) / 180;
+
+      state.units[team].forEach(u => {
+        const hero = heroOf(u);
+        ctx.save();
+
+        // 高台鋼構支撐
+        const foot = u.y + HERO_FOOT;
+        if (foot < GROUND_Y - 4) {
+          ctx.strokeStyle = u.alive ? 'rgba(100, 116, 139, 0.7)' : 'rgba(71, 85, 105, 0.3)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(u.x - 9, foot); ctx.lineTo(u.x - 11, GROUND_Y);
+          ctx.moveTo(u.x + 9, foot); ctx.lineTo(u.x + 11, GROUND_Y);
+          ctx.stroke();
+          ctx.lineWidth = 1.2;
+          for (let py = foot; py < GROUND_Y - 8; py += 22) {
+            const ny = Math.min(GROUND_Y, py + 22);
+            ctx.beginPath();
+            ctx.moveTo(u.x - 9, py); ctx.lineTo(u.x + 10, ny);
+            ctx.moveTo(u.x + 9, py); ctx.lineTo(u.x - 10, ny);
+            ctx.stroke();
+          }
+          ctx.fillStyle = u.alive ? '#334155' : '#1e293b';
+          ctx.fillRect(u.x - 18, foot, 36, 5);
+        }
+
+        if (!u.alive) {
+          // 陣亡：方塊墓碑
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(u.x - 10, foot - 22, 20, 22);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(u.x - 13, foot - 4, 26, 4);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(u.x - 2, foot - 19, 4, 12);
+          ctx.fillRect(u.x - 6, foot - 15, 12, 4);
+          ctx.restore();
+          return;
+        }
+
+        if (u.flash > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(u.x, u.y - 4, UNIT_RADIUS + 10 + (1 - u.flash) * 10, 0, Math.PI * 2);
+          ctx.strokeStyle = tp.primary;
+          ctx.globalAlpha = u.flash * 0.85;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (state.draggingUnit === u || state.hoverUnit === u) {
+          ctx.beginPath();
+          ctx.arc(u.x, u.y - 4, UNIT_RADIUS + 12, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 像素英雄本體（紅方水平翻轉面向左）
+        const spr = SPRITES[team][u.index];
+        ctx.save();
+        ctx.translate(u.x, 0);
+        ctx.scale(dir, 1);
+        ctx.drawImage(u.hitFlash > 0.5 ? spr.white : spr.normal, -18, u.y - 28, 36, 48);
+        ctx.restore();
+
+        // 武器（隨仰角旋轉，含後座力）
+        const pv = getWeaponPivot(u);
+        const w = hero.weapon;
+        ctx.save();
+        ctx.translate(pv.x, pv.y);
+        ctx.rotate(isBlue ? -rad : -(Math.PI - rad));
+        const rs = -u.recoil * 6;
+        ctx.fillStyle = '#0b1020';
+        ctx.fillRect(rs - 1, -w.thick / 2 - 1, w.len + 2, w.thick + 2);
+        ctx.fillStyle = w.color;
+        ctx.fillRect(rs, -w.thick / 2, w.len, w.thick);
+        ctx.fillStyle = w.band;
+        ctx.fillRect(rs + w.len - 7, -w.thick / 2, 3, w.thick);
+        if (hero.key === 'split') {
+          ctx.fillStyle = w.band;
+          ctx.fillRect(rs + w.len - 3, -w.thick / 2 - 3, 4, w.thick + 6);
+        }
+        if (u.flash > 0.35) {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(w.len + 1, -5 * u.flash, 9 * u.flash, 10 * u.flash);
+        }
+        ctx.restore();
+
+        // 盾衛的方塊大盾
+        if (hero.key === 'guard') {
+          const sx = u.x + 13 * dir - 5;
+          ctx.fillStyle = '#0b1020';
+          ctx.fillRect(sx - 1, u.y - 17, 12, 30);
+          ctx.fillStyle = tp.T;
+          ctx.fillRect(sx, u.y - 16, 10, 28);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(sx + 3, u.y - 10, 4, 14);
+        }
+
+        // 頭頂：編號＋血量格
+        const hy = u.y - 38;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(u.x - 21, hy - 7, 14, 13);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(u.index), u.x - 14, hy);
+        for (let i = 0; i < u.maxHp; i++) {
+          ctx.fillStyle = '#0b1020';
+          ctx.fillRect(u.x - 5 + i * 10, hy - 4, 9, 7);
+          ctx.fillStyle = i < u.hp ? '#4ade80' : '#3f1d24';
+          ctx.fillRect(u.x - 4 + i * 10, hy - 3, 7, 5);
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawMissile(m) {
+      const teamColor = m.team === 'blue' ? '#38bdf8' : '#f43f5e';
+      if (m.trail.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(m.trail[0].x, m.trail[0].y);
+        for (let i = 1; i < m.trail.length; i++) ctx.lineTo(m.trail[i].x, m.trail[i].y);
+        ctx.strokeStyle = m.team === 'blue' ? 'rgba(56, 189, 248, 0.5)' : 'rgba(244, 63, 94, 0.5)';
+        ctx.lineWidth = m.shell === 'big' ? 4 : (m.shell === 'scatter' ? 1.6 : 2.6);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(Math.atan2(m.vy, m.vx));
+      if (m.shell === 'big') {
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(-7, -7, 14, 14);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.fillStyle = teamColor;
+        ctx.fillRect(-2, -2, 4, 4);
+      } else if (m.shell === 'pierce') {
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(-9, -1.5, 15, 3);
+        ctx.fillStyle = teamColor;
+        ctx.fillRect(4, -2, 4, 4);
+      } else if (m.shell === 'blast') {
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(-4, -4, 8, 8);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-6, -1, 2, 2);
+      } else if (m.shell === 'scatter') {
+        ctx.fillStyle = '#a5f3fc';
+        ctx.fillRect(-2.5, -2.5, 5, 5);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6, 2.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = teamColor;
+        ctx.beginPath();
+        ctx.arc(-3.5, 0, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawMultiTrajectoryPreview(team) {
+      const aim = state.aim[team];
+      const color = team === 'blue' ? 'rgba(56, 189, 248, 0.72)' : 'rgba(244, 63, 94, 0.72)';
+      getAliveUnits(team).forEach(u => {
+        const muzzle = getUnitMuzzlePos(u, aim.angle);
+        const vel = getVelocityFromAim(u, aim.angle, aim.power);
+        const g = GRAVITY * heroOf(u).gravMul;
+        let x = muzzle.x, y = muzzle.y, vx = vel.vx, vy = vel.vy;
+        const dt = 0.042;
+        ctx.save();
+        ctx.fillStyle = color;
+        for (let i = 1; i <= 14; i++) {
+          vy += g * dt; x += vx * dt; y += vy * dt;
+          ctx.globalAlpha = Math.max(0.12, 0.9 - i / 16);
+          const s = Math.max(1.5, 2.8 - i * 0.09);
+          ctx.fillRect(x - s, y - s, s * 2, s * 2);
+        }
+        ctx.restore();
+      });
+    }
+
+    function drawHeroTooltip(u) {
+      const hero = heroOf(u);
+      const shell = SHELLS[hero.shell];
+      const lines = [];
+      const chunk = 17;
+      for (let i = 0; i < hero.desc.length; i += chunk) lines.push(hero.desc.slice(i, i + chunk));
+      const w = 236, h = 62 + lines.length * 17;
+      let x = u.x + 30, y = u.y - h - 20;
+      if (x + w > WORLD_W - 6) x = u.x - 30 - w;
+      if (y < 6) y = u.y + 30;
+      const accent = TEAM_PAL[u.team].primary;
+      ctx.save();
+      ctx.globalAlpha = 0.96;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+      ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 15px "Noto Sans TC", sans-serif';
+      ctx.fillText(`${u.index}  ${hero.name}・${hero.role}`, x + 12, y + 22);
+      ctx.font = '700 12px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = accent;
+      ctx.fillText(`HP ${Math.max(0, u.hp)}/${u.maxHp}   彈速 ×${hero.speedMul}   ${shell.label}`, x + 12, y + 42);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 12px "Noto Sans TC", sans-serif';
+      lines.forEach((ln, i) => ctx.fillText(ln, x + 12, y + 62 + i * 17));
+      ctx.restore();
+    }
+
+    // ==================== 14. 互動 ====================
+    function getWorldPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const t = e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
+      const dpr = window.devicePixelRatio || 1;
+      const { scale, offsetX, offsetY } = getViewTransform();
+      return {
+        x: ((t.clientX - rect.left) * dpr - offsetX) / scale,
+        y: ((t.clientY - rect.top) * dpr - offsetY) / scale
+      };
+    }
+
+    function clampUnitPosition(unit, tx, ty) {
+      const z = DEPLOY_ZONE[unit.team];
+      let nx = Math.max(z.minX, Math.min(z.maxX, tx));
+      let ny = Math.max(z.minY, Math.min(z.maxY, ty));
+      if (z.maxY - ny < 16) ny = z.maxY;
+      const others = state.units[unit.team].filter(o => o !== unit);
+      for (let iter = 0; iter < 4; iter++) {
+        for (const o of others) {
+          const dx = nx - o.x, dy = ny - o.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < MIN_UNIT_DIST) {
+            const a = dist > 0.01 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+            nx = Math.max(z.minX, Math.min(z.maxX, o.x + Math.cos(a) * MIN_UNIT_DIST));
+            ny = Math.max(z.minY, Math.min(z.maxY, o.y + Math.sin(a) * MIN_UNIT_DIST));
+          }
+        }
+      }
+      unit.x = nx; unit.y = ny;
+    }
+
+    function findUnitNear(pt, teams, radius) {
+      let best = null, bestD = radius;
+      teams.forEach(team => state.units[team].forEach(u => {
+        const d = Math.hypot(pt.x - u.x, pt.y - (u.y - 4));
+        if (d < bestD) { bestD = d; best = u; }
+      }));
+      return best;
+    }
+
+    function visibleTeams() {
+      return (state.mode === 'ai' && state.phase === 'deploy_blue') ? ['blue'] : ['blue', 'red'];
+    }
+
+    function onPointerDown(e) {
+      sfx.init();
+      const pt = getWorldPoint(e);
+      if (state.phase === 'deploy_blue' || state.phase === 'deploy_red') {
+        const team = state.phase === 'deploy_blue' ? 'blue' : 'red';
+        const u = findUnitNear(pt, [team], 32);
+        if (u) { state.draggingUnit = u; state.hoverUnit = u; canvas.style.cursor = 'grabbing'; }
+        return;
+      }
+      if (state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) {
+        state.isAimDragging = true;
+        updateAimFromCanvasDrag(pt);
+      }
+    }
+
+    function onPointerMove(e) {
+      const pt = getWorldPoint(e);
+      if (state.draggingUnit) {
+        if (e.cancelable) e.preventDefault();
+        clampUnitPosition(state.draggingUnit, pt.x, pt.y + 4);
+        return;
+      }
+      if (state.isAimDragging) {
+        if (e.cancelable) e.preventDefault();
+        updateAimFromCanvasDrag(pt);
+        return;
+      }
+      if (e.target === canvas) state.hoverUnit = findUnitNear(pt, visibleTeams(), 26);
+      else state.hoverUnit = null;
+    }
+
+    function onPointerUp() {
+      if (state.draggingUnit) { state.draggingUnit = null; canvas.style.cursor = 'default'; }
+      state.isAimDragging = false;
+    }
+
+    function updateAimFromCanvasDrag(pt) {
+      const alive = getAliveUnits(state.turn);
+      if (!alive.length) return;
+      const avgX = alive.reduce((s, u) => s + u.x, 0) / alive.length;
+      const avgY = alive.reduce((s, u) => s + u.y, 0) / alive.length;
+      const isBlue = state.turn === 'blue';
+      let dx = pt.x - avgX;
+      let dy = avgY - pt.y;
+      if (isBlue && dx < 12) dx = 12;
+      if (!isBlue && dx > -12) dx = -12;
+      if (dy < 8) dy = 8;
+      state.aim[state.turn].angle = Math.max(5, Math.min(85, (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI));
+      state.aim[state.turn].power = Math.max(20, Math.min(100, (Math.hypot(dx, dy) / 460) * 100));
+      syncUI();
+    }
+
+    canvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('mouseleave', () => { if (!state.draggingUnit) state.hoverUnit = null; });
+    canvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) {
+        e.preventDefault();
+        sfx.init();
+        startSalvo();
+      }
+    });
+
+    btnRegenMountain.addEventListener('click', () => {
+      sfx.playClick();
+      createMountain();
+      setLog(`已重新生成地形：【${state.terrainName}】，山中縫隙門 ${state.caveGates.length} 道。`);
+      syncUI();
+    });
+    btnRandomDeploy.addEventListener('click', () => {
+      sfx.playClick();
+      randomizeTeamDeployment(state.phase === 'deploy_blue' ? 'blue' : 'red');
+    });
+    btnConfirmDeploy.addEventListener('click', confirmDeployment);
+
+    angleSlider.addEventListener('input', () => { state.aim[state.turn].angle = Number(angleSlider.value); syncUI(); });
+    powerSlider.addEventListener('input', () => { state.aim[state.turn].power = Number(powerSlider.value); syncUI(); });
+    const nudge = (key, d, lo, hi) => () => {
+      const a = state.aim[state.turn];
+      a[key] = Math.max(lo, Math.min(hi, Math.round(a[key]) + d));
+      syncUI();
+    };
+    btnAngleMinus.addEventListener('click', nudge('angle', -1, 5, 85));
+    btnAnglePlus.addEventListener('click', nudge('angle', 1, 5, 85));
+    btnPowerMinus.addEventListener('click', nudge('power', -1, 20, 100));
+    btnPowerPlus.addEventListener('click', nudge('power', 1, 20, 100));
+    btnFire.addEventListener('click', () => { sfx.init(); startSalvo(); });
+    btnRestart.addEventListener('click', resetGame);
+    btnPlayAgain.addEventListener('click', resetGame);
+
+    function setMode(mode) {
+      state.mode = mode;
+      const on = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-sky-500 text-slate-950 shadow';
+      const off = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+      btnModeAI.className = mode === 'ai' ? on : off;
+      btnMode2P.className = mode === '2p' ? on : off;
+      resetGame();
+    }
+    btnModeAI.addEventListener('click', () => setMode('ai'));
+    btnMode2P.addEventListener('click', () => setMode('2p'));
+    btnModeMobile.addEventListener('click', () => setMode(state.mode === 'ai' ? '2p' : 'ai'));
+
+    btnSound.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      iconSoundOn.classList.toggle('hidden', !sfx.enabled);
+      iconSoundOff.classList.toggle('hidden', sfx.enabled);
+    });
+
+    // ==================== 15. 主迴圈 ====================
+    let lastTime = 0;
+    function gameLoop(ts) {
+      const dt = Math.min(0.033, (ts - lastTime) / 1000 || 0.016);
+      lastTime = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      buildSprites();
+      buildHeroChips();
+      resetGame();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
