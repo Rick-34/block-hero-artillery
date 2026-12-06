@@ -37,6 +37,16 @@
 
 本機執行：直接用瀏覽器開啟 `index.html` 即可。
 
+## 協作與開發
+
+本專案由 Rick 與 AI 代理（Claude、Codex）協作改善，規則見 [AGENTS.md](AGENTS.md)：任務以 Issue 開立，AI 開分支提 PR、由另一個 AI 交叉審查，最後由 Rick 合併。
+
+```bash
+npm ci
+npx playwright install --with-deps chromium
+npm test   # 冒煙測試：桌機／iPad／手機
+```
+
 ## 授權
 
 [MIT License](LICENSE)
