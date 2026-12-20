@@ -64,7 +64,7 @@
     button:hover:enabled { filter:brightness(1.18) }
     .actions button { flex:1; min-height:42px; white-space:nowrap; justify-content:center }
     #btnConfirmDeploy { flex:1.4 }
-    #battleControls button:not(#btnFire) { width:36px; height:36px; font-size:18px; border-radius:9px }
+    #battleControls button:not(#btnFire, #skill) { width:36px; height:36px; font-size:18px; border-radius:9px }
     #battleControls input { height:20px }
     #btnFire { min-height:48px }
     #victoryModal { position:fixed; overflow:auto; touch-action:pan-y }
@@ -109,7 +109,7 @@
       .actions { gap:4px }
       .actions button { padding:2px; font-size:11px; min-height:42px }
       #battleControls { gap:6px }
-      #battleControls button:not(#btnFire) { width:42px; height:40px }
+      #battleControls button:not(#btnFire, #skill) { width:42px; height:40px }
       #battleControls input { height:26px }
       #battleControls>div { gap:0 }
       #battleControls>div:last-child { gap:10px }
@@ -127,8 +127,61 @@
       #heroInfo { font-size:10px; margin:0 }
       #battleControls:not(.hidden) { grid-template-columns:repeat(3,1fr) }
       #battleControls>div { grid-column:auto }
-      #battleControls button:not(#btnFire) { width:30px; height:30px }
+      #battleControls button:not(#btnFire, #skill) { width:30px; height:30px }
       #battleControls>div:last-child>div { display:none }
+    }
+    #journey { margin:auto; width:min(560px,94vw); max-height:calc(var(--app-h,100dvh) - 20px);
+      color:#ebf3ff; background:linear-gradient(155deg,#1b3155,#111b34 55%); border:1px solid #47628a;
+      border-radius:22px; padding:22px; box-shadow:0 18px 90px #02051699; font-size:14px; touch-action:pan-y }
+    #journey::backdrop { background:#04091dc4 }
+    #journey button,#expedition,#mapAgain,#battleControls #skill {
+      border:1px solid #394f72; background:#1b2b47; font-weight:800; border-radius:10px; padding:8px 12px }
+    #journey .gold, #expedition, #battleControls #skill:enabled {
+      background:linear-gradient(115deg,#ffdd83,#ffa74e); color:#251933; border-color:#ffe0a2 }
+    #expedition { white-space:nowrap; font-size:14px }
+    #journey .missionHeading,.missionActions,#intel:not([hidden]) { display:flex; align-items:center; gap:10px }
+    #journey h2 { font-size:24px; font-weight:950; letter-spacing:2px }
+    #record { color:#6ef6ce; font-size:13px }
+    #journey #resume { margin-left:auto }
+    #route,#leaders { display:grid; gap:8px; margin:14px 0; grid-template-columns:repeat(5,1fr) }
+    #route button { padding:7px 2px; font:900 18px monospace }
+    #journey small { display:block; font:500 12px/1.6 sans-serif; color:#c1d6f4 }
+    #route button:disabled { opacity:.52 }
+    #journey [aria-pressed=true] { border-color:var(--accent,#72ffe0); color:var(--accent,#72ffe0); background:#253954; box-shadow:inset 0 -3px currentColor }
+    #briefing { padding:12px; background:#0b1429; border-radius:12px; border-left:4px solid var(--accent); line-height:1.8 }
+    #briefing strong { color:var(--accent) }
+    #journey h3 { margin-top:16px; font-weight:900 }
+    #journey h3 small { display:inline; margin-left:6px }
+    #leaders { grid-template-columns:repeat(3,1fr); margin:8px 0 }
+    #leaders button { padding:10px 2px; font-size:16px }
+    #leaders canvas { width:36px; height:48px; margin:0 auto 5px }
+    #ability { min-height:44px; color:#cad8f0; font-size:13px }
+    .missionActions { margin-top:10px }
+    .missionActions button { min-height:44px }
+    #depart { flex:1 }
+    #arenaPicker[hidden],#battleControls #skill[hidden] { display:none }
+    #intel:not([hidden]) { justify-content:center; font-size:13px; color:#ffc1bc; min-height:38px; padding:5px; background:#2a2034; border-radius:10px }
+    #battleControls #skill { width:auto; height:auto; min-height:44px; font-size:13px; padding:6px 10px }
+    #skill:disabled { color:#b7c6db }
+    #mapAgain { margin-bottom:10px; width:100% }
+    body.campaign #battleControls>div:last-child>div, body.campaign .kbd-hint { display:none }
+    body.campaign #btnFire { padding:8px }
+    @media(max-width:920px) {
+      h1 span { display:none }
+      #intel:not([hidden]) { font-size:11px }
+    }
+    @media(max-width:767px) {
+      #arenaName { display:none }
+      #expedition { padding:7px 9px; font-size:12px }
+      #journey { padding:14px }
+      #route,#leaders { gap:4px }
+      #record { font-size:11px }
+      #journey h2 { font-size:20px }
+      #journey small { font-size:11px }
+    }
+    @media(max-height:550px) and (orientation:landscape) {
+      #battleControls #skill { font-size:11px; padding:4px }
+      #compactPhase { font-size:10px }
     }
   </style>
 </head>
@@ -140,6 +193,7 @@
       <path fill="#55acff" d="M14 26v-6h5v-6h5V8h5v6h4v6h3v6z"/>
       <path fill="#fff" d="M22 1h5v5h-5zM5 21h5v5H5z"/>
     </svg>方塊英雄<span>裂谷倍增</span></h1>
+    <button id="expedition" class="gold">⚑ 闖關</button>
     <strong id="arenaName"></strong><strong id="compactPhase"></strong>
       <div class="hidden md:flex bg-slate-900 p-1 rounded-xl border border-slate-700/80">
         <button id="btnModeAI" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-sky-500 text-slate-950 shadow">1P vs AI</button>
@@ -163,6 +217,21 @@
         <span class="hidden sm:inline">重新開始</span>
       </button>
   </nav>
+  <dialog id="journey" aria-labelledby="journeyTitle">
+    <div class="missionHeading">
+      <h2 id="journeyTitle">裂谷遠征</h2><span id="record"></span>
+      <button id="resume" aria-label="關閉">✕</button>
+    </div>
+    <div id="route" role="group" aria-label="選擇關卡"></div>
+    <div id="briefing" aria-live="polite"></div>
+    <h3>選擇隊長 <small>取代第 5 位英雄，每場可用一次技能</small></h3>
+    <div id="leaders" role="group" aria-label="選擇隊長"></div>
+    <p id="ability" aria-live="polite"></p>
+    <div class="missionActions">
+      <button id="classic">一般對戰</button>
+      <button id="depart" class="gold">出發</button>
+    </div>
+  </dialog>
   <!-- 1. 頂部 HUD -->
   <header class="w-full max-w-[1400px] mx-auto tactical-panel rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
     <div id="blueHud" class="flex items-center gap-2.5 bg-slate-900/80 border border-sky-500/40 rounded-xl px-3 py-1.5 transition-all">
@@ -229,6 +298,7 @@
               <div id="statMultTriggers" class="text-lg font-black font-mono text-purple-400 mt-0.5">0</div>
             </div>
           </div>
+          <button id="mapAgain" hidden>返回選關</button>
           <button id="btnPlayAgain" class="w-full py-3 rounded-xl font-extrabold text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 transition-all shadow-lg shadow-sky-500/25">重新佈陣再戰</button>
         </div>
       </div>
@@ -242,6 +312,7 @@
         <div id="heroChips"></div>
         <p id="heroInfo" aria-live="polite"></p>
       </div>
+      <div id="intel" hidden></div>
       <div id="arenaPicker" role="group" aria-label="戰場"></div>
       <div class="actions">
         <span id="deployTeamTag" class="px-2.5 py-1 rounded-lg text-xs font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">藍方佈陣中</span>
@@ -287,6 +358,7 @@
             <span class="text-xs text-slate-300">名（依序開火）</span>
           </div>
         </div>
+        <button id="skill" hidden></button>
         <button id="btnFire" class="flex-1 py-2.5 px-4 rounded-xl font-black text-sm sm:text-base tracking-wider text-white bg-gradient-to-r from-sky-500 to-blue-600 active:scale-95 transition-all shadow-lg disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5">
           <span>全員開火</span><span class="kbd-hint hidden sm:inline text-xs font-normal opacity-80">(空白鍵)</span>
         </button>
@@ -474,6 +546,40 @@
       }
     };
 
+    // 遠征角色共用制服，各自繪製頭盔與徽記。
+    const uniform = [
+      'KggTTTTTTggK','KgTTTHHTTTgK','KSTTHHHHTTSK','KKTTTHHTTTKK',
+      '.KttttttttK.','.Kttt..tttK.','.KBBB..BBBK.','.KKKK..KKKK.'
+    ];
+    HEROES[6] = {
+      key:'bolt', name:'雷鳴', role:'突擊隊長', skill:'雷霆連射', hp:2, speedMul:1.06, gravMul:1, shell:'scatter',
+      desc:'本輪再射兩波散彈，共九發。', weapon:{len:24, thick:7, color:'#965023', band:'#ffdb54'},
+      pal:{H:'#ffbe32'}, art:[
+        '...KK.KKKK..','..KHHKHHK...','.KHHHHHKHHK.','KHHYHHHHYHHK',
+        '.KSSSSSSSSK.','.KKEEYYEEKK.','.KgSSSSSSgK.','..KKKKKKKK..',...uniform]
+    };
+    HEROES[7] = {
+      key:'frost', name:'霜羽', role:'守護隊長', skill:'冰晶護幕', hp:2, speedMul:0.95, gravMul:1, shell:'pierce',
+      desc:'全體存活隊友各擋一次傷害，持續到下次己方回合。', weapon:{len:27, thick:5, color:'#4177ba', band:'#9cfaff'},
+      pal:{H:'#69eeff'}, art:[
+        'KK...KK...KK','KHK.KHHK.KHK','KWHKHHHHKHWK','.KHHHWWHHHK.',
+        '.KHSSSSSSHK.','.KHEESSEEHK.','.KHGHHHHGHK.','..KKKKKKKK..',...uniform]
+    };
+    HEROES[8] = {
+      key:'bloom', name:'青芽', role:'醫護隊長', skill:'春回', hp:2, speedMul:1, gravMul:1, shell:'blast',
+      desc:'復活編號最小的倒下隊友，並讓全隊回滿血。', weapon:{len:21, thick:8, color:'#246457', band:'#71ffc0'},
+      pal:{H:'#36dd93'}, art:[
+        '...KKKKKK...','..KWWHHWWK..','.KWWHHHHWWK.','.KWWWHHWWWK.',
+        '.KHSSSSSSHK.','.KHEESSEEHK.','.KHSSSSSSHK.','KHHKKKKKKHHK',...uniform]
+    };
+    HEROES[9] = {
+      key:'grunt', name:'小蝦兵', role:'步兵', hp:1, speedMul:0.9, gravMul:1, shell:'normal',
+      desc:'只會發射一枚標準彈，沒有特殊技能。', weapon:{len:18, thick:5, color:'#687487', band:'#afb6c2'},
+      pal:{H:'#838d9d'}, art:[
+        '............','...KKKKKK...','..KGGggggK..','.KGgggggggK.',
+        'KggggTTggggK','.KKEESSEEKK.','.KgSSSSSSgK.','..KKKKKKKK..',...uniform]
+    };
+
     const BASE_PAL = { K: '#0b1020', S: '#f0c39a', E: '#1f2937', G: '#a8b3c2', g: '#4b5563', B: '#5b3a29', Y: '#facc15', W: '#ffffff' };
     const TEAM_PAL = {
       blue: { T: '#2f86d6', t: '#1d4f8a', primary: '#38bdf8', dark: '#0284c7' },
@@ -572,7 +678,7 @@
 
     // ==================== 4. 狀態 ====================
     const state = {
-      arena: 0, selected: null,
+      arena: 0, selected: null, stage: 0, captain: 6,
       mode: 'ai',
       phase: 'deploy_blue',
       turn: 'blue',
@@ -628,8 +734,34 @@
     const statBlocks = $('statBlocks'), statMultTriggers = $('statMultTriggers');
 
     // ==================== 6. 英雄與佈陣 ====================
-    function heroOf(unit) { return HEROES[unit.index]; }
+    function heroOf(unit) { return HEROES[unit.heroId]; }
     function shellOf(unit) { return SHELLS[heroOf(unit).shell]; }
+
+    const stages = [
+      // 關名、戰場、敵方總數、英雄數（包含隊長）、是否有隊長
+      ['哨站初戰',0,3,0,false], ['峽口交鋒',0,4,1,false], ['斷橋伏擊',0,5,1,false],
+      ['裂谷守將',0,5,2,true], ['月影前線',1,5,2,false], ['星環高地',1,5,3,false],
+      ['銀月要塞',1,5,3,true], ['赤岩隘口',2,5,4,false], ['熔火防線',2,5,5,false],
+      ['終焉王座',2,5,5,true]
+    ].map(([name,arena,count,heroes,elite]) => ({name,arena,count,heroes,elite}));
+    const progressKey = 'rift.cleared.v1';
+    let cleared = 0;
+    try {
+      const saved = Number(localStorage.getItem(progressKey));
+      if (Number.isInteger(saved) && saved >= 0 && saved <= stages.length) cleared = saved;
+    } catch { /* 無儲存權限時仍可在本次遊戲闖關 */ }
+
+    function rollEnemies(stage) {
+      const pool = [1,2,3,4,5], ids = [];
+      if (stage.elite) ids.push(6 + Math.floor(Math.random()*3));
+      while (ids.length < stage.heroes) ids.push(...pool.splice(Math.floor(Math.random()*pool.length),1));
+      while (ids.length < stage.count) ids.push(9);
+      for (let i=ids.length-1;i>0;i--) {
+        const j = Math.floor(Math.random()*(i+1));
+        [ids[i],ids[j]] = [ids[j],ids[i]];
+      }
+      return ids;
+    }
 
     function createInitialUnits(team) {
       const zone = DEPLOY_ZONE[team];
@@ -637,10 +769,12 @@
       const presets = team === 'blue'
         ? [{ x: 95, y: gy }, { x: 160, y: gy - 120 }, { x: 225, y: gy }, { x: 290, y: gy - 170 }, { x: 350, y: gy - 70 }]
         : [{ x: 930, y: gy - 70 }, { x: 990, y: gy - 170 }, { x: 1055, y: gy }, { x: 1120, y: gy - 120 }, { x: 1185, y: gy }];
-      return presets.map((p, i) => {
-        const hero = HEROES[i + 1];
+      const roster = !state.stage ? [1,2,3,4,5] : team === 'blue'
+        ? [1,2,3,4,state.captain] : rollEnemies(stages[state.stage-1]);
+      return roster.map((heroId, i) => {
+        const p = presets[i], hero = HEROES[heroId];
         return {
-          index: i + 1, team, damageDealt: 0, kills: 0,
+          index: i + 1, heroId, team, barrier:false, skillUsed:false, burst:false, damageDealt: 0, kills: 0,
           x: Math.max(zone.minX, Math.min(zone.maxX, p.x)),
           y: Math.max(zone.minY, Math.min(zone.maxY, p.y)),
           alive: true, hp: hero.hp, maxHp: hero.hp,
@@ -869,6 +1003,68 @@
     }
 
     // ==================== 8. 遊戲流程 ====================
+    const journey = $('journey'), skill = $('skill');
+    let chosenStage = 1, chosenCaptain = 6;
+    function updateMap() {
+      const st = stages[chosenStage-1], arena = ARENAS[st.arena];
+      $('record').textContent = '已攻克 ' + cleared + ' / ' + stages.length;
+      [...$('route').children].forEach((button,i) => {
+        button.disabled = i > cleared;
+        button.setAttribute('aria-pressed',i+1 === chosenStage);
+        const status = i < cleared ? '已通關' : i === cleared ? '挑戰' : '未解鎖';
+        button.innerHTML = String(i+1).padStart(2,'0') + '<small>' + (stages[i].elite ? '★ ' : '') + status + '</small>';
+      });
+      $('briefing').style.setProperty('--accent',arena.turf);
+      $('briefing').innerHTML = '<strong>第 ' + chosenStage + ' 關 · ' + st.name + '</strong>　' +
+        arena.name + ' ' + arena.gravity + '×<br>小蝦兵 × ' + (st.count-st.heroes) +
+        '　隨機英雄 × ' + (st.heroes-Number(st.elite)) + (st.elite ? '　★ 隊長 × 1' : '');
+      [...$('leaders').children].forEach((button,i) => button.setAttribute('aria-pressed',i+6 === chosenCaptain));
+      const hero = HEROES[chosenCaptain];
+      $('ability').textContent = SHELLS[hero.shell].label + ' · HP ' + hero.hp + ' ｜ ' + hero.desc;
+      $('depart').textContent = '前往第 ' + chosenStage + ' 關 ▸';
+    }
+    function buildMap() {
+      stages.forEach((st,i) => {
+        const b = document.createElement('button');
+        b.style.setProperty('--accent',ARENAS[st.arena].turf);
+        b.onclick = () => { chosenStage = i+1; updateMap(); };
+        $('route').append(b);
+      });
+      for (const id of [6,7,8]) {
+        const b = document.createElement('button'), h = HEROES[id];
+        b.style.setProperty('--accent',h.pal.H);
+        b.innerHTML = h.name + '<small>' + h.skill + '</small>';
+        const portrait = document.createElement('canvas');
+        portrait.width=12; portrait.height=16;
+        portrait.getContext('2d').drawImage(SPRITES.blue[id].normal,0,0);
+        b.prepend(portrait);
+        b.onclick = () => { chosenCaptain=id; updateMap(); };
+        $('leaders').append(b);
+      }
+    }
+    function openMap() {
+      chosenStage = state.stage || Math.min(cleared+1, stages.length);
+      chosenCaptain = state.captain;
+      onPointerUp();
+      updateMap();
+      journey.showModal();
+      journey.scrollTop = 0;
+    }
+    function enterStage(n, captain) {
+      if (!stages[n-1] || n > cleared+1) return;
+      journey.close();
+      state.stage = n;
+      state.captain = captain;
+      state.arena = stages[n-1].arena;
+      setMode('ai', true);
+    }
+    $('expedition').onclick = openMap;
+    $('mapAgain').onclick = openMap;
+    $('resume').onclick = () => journey.close();
+    $('depart').onclick = () => enterStage(chosenStage,chosenCaptain);
+    $('classic').onclick = () => { journey.close(); setMode('ai'); };
+    skill.onclick = () => castSkill(captainOf('blue'));
+
     function resetGame() {
       state.phase = 'deploy_blue';
       state.turn = 'blue';
@@ -887,8 +1083,19 @@
       state.isAimDragging = false;
       state.stats = { blueMissilesFired: 0, redMissilesFired: 0, blocksDestroyed: 0, multiplierTriggers: 0 };
       victoryModal.classList.add('hidden');
+      document.body.classList.toggle('campaign',!!state.stage);
+      $('mapAgain').hidden = !state.stage;
+      $('intel').hidden = !state.stage;
+      arenaPicker.hidden = !!state.stage;
+      $('expedition').textContent = state.stage ? '⚑ 第 ' + state.stage + ' 關' : '⚑ 闖關';
+      btnModeAI.setAttribute('aria-pressed',!state.stage && state.mode === 'ai');
+      heroChips.dataset.team = '';
       state.units.blue = createInitialUnits('blue');
       state.units.red = createInitialUnits('red');
+      if (state.stage) {
+        randomizeTeamDeployment('red');
+        $('intel').textContent = '敵軍  ' + state.units.red.map(u => (heroOf(u).skill ? '★' : '') + heroOf(u).name).join(' · ');
+      }
       createMountain();
       state.airGates = [];
       setLog('拖曳英雄或點選下方頭像佈陣，穿過倍增門可分裂砲彈。');
@@ -900,7 +1107,7 @@
       sfx.playClick();
       if (state.phase === 'deploy_blue') {
         if (state.mode === 'ai') {
-          randomizeTeamDeployment('red');
+          if (!state.stage) randomizeTeamDeployment('red');
           startBattleTurn('blue');
         } else {
           state.phase = 'deploy_red';
@@ -912,7 +1119,37 @@
       }
     }
 
+    function captainOf(team) {
+      return state.units[team].find(u => heroOf(u).skill);
+    }
+    function canCast(c) {
+      if (!c || !c.alive || c.skillUsed || c.team !== state.turn) return false;
+      if (state.phase !== (c.team === 'blue' ? 'aiming' : 'ai_aiming')) return false;
+      return heroOf(c).key !== 'bloom' || state.units[c.team].some(u => u.hp < u.maxHp);
+    }
+    function castSkill(c) {
+      if (!canCast(c)) return;
+      const h = heroOf(c), squad = state.units[c.team];
+      c.skillUsed = true;
+      if (h.key === 'bolt') c.burst = true;
+      if (h.key === 'frost') squad.forEach(u => u.barrier = u.alive);
+      if (h.key === 'bloom') {
+        const fallen = squad.find(u => !u.alive);
+        if (fallen) fallen.alive = true;
+        squad.filter(u => u.alive).forEach(u => {
+          if (u.hp < u.maxHp) addFloatingText(u.x,u.y-44,'回復','#76ffb7');
+          u.hp = u.maxHp;
+        });
+      }
+      for (const u of squad) if (u.alive) spawnParticles(u.x,u.y,h.pal.H,14,0.7);
+      addFloatingText(c.x,c.y-72,h.skill,h.pal.H);
+      [392,523,784].forEach((f,i) => sfx.tone('triangle',f,f*1.15,0.09,0.2,i*0.08));
+      setLog(h.name + '發動「' + h.skill + '」');
+      syncUI();
+    }
+
     function startBattleTurn(team) {
+      state.units[team].forEach(u => u.barrier = false);
       state.turn = team;
       spawnAirGates();
       // 盾衛護盾每輪充能
@@ -921,8 +1158,10 @@
       }));
       if (state.mode === 'ai' && team === 'red') {
         state.phase = 'ai_aiming';
-        prepareAIAim();
         setLog('紅方 AI 正依各英雄彈種與縫隙倍增門計算彈道…');
+        const leader = captainOf('red');
+        if (canCast(leader)) castSkill(leader);
+        prepareAIAim();
       } else {
         state.phase = 'aiming';
         const name = team === 'blue' ? '藍方' : '紅方';
@@ -942,7 +1181,7 @@
         button.style.setProperty('--light', arena.turf);
         button.innerHTML = '<i></i>' + arena.name + '<small>' + arena.gravity + '× 重力</small>';
         button.onclick = () => {
-          if (state.phase !== 'deploy_blue') return;
+          if (state.phase !== 'deploy_blue' || state.stage) return;
           state.arena = i;
           sfx.tone('sine', 350, 550 * arena.gravity, 0.08, 0.18);
           setLog(['標準重力，瞄準山中的倍增門。','重力較低，砲彈飛得更遠。試著降低力道。','重力較高，砲彈下墜快。試著增加力道。'][i]);
@@ -962,14 +1201,14 @@
 
     function buildHeroChips(team) {
       heroChips.innerHTML = '';
-      Object.keys(HEROES).forEach(idx => {
-        const h = HEROES[idx];
+      state.units[team].forEach(unit => {
+        const idx = unit.heroId;
+        const h = heroOf(unit);
         const chip = document.createElement('button');
         chip.title = h.desc;
         chip.innerHTML = '<b>' + h.name + '</b><small>' + SHELLS[h.shell].label + ' · HP ' + h.hp + '</small>';
         chip.prepend(SPRITES[team][idx].normal);
         chip.onclick = () => {
-          const unit = state.units[team][idx-1];
           state.selected = state.selected === unit ? null : unit;
           showSelection();
           sfx.playClick();
@@ -982,8 +1221,17 @@
     function syncUI() {
       const blueAlive = getAliveUnits('blue').length;
       const redAlive = getAliveUnits('red').length;
+      const captain = captainOf('blue');
+      skill.hidden = !captain;
+      if (captain) {
+        skill.disabled = !canCast(captain);
+        const h = heroOf(captain);
+        skill.title = h.desc;
+        skill.textContent = !captain.alive ? '隊長倒下' : captain.burst ? '連射就緒' :
+          captain.skillUsed ? '技能已用' : h.skill + (h.key === 'bloom' && state.units.blue.every(u=>u.hp===u.maxHp) ? ' · 滿血' : ' ×1');
+      }
       blueAliveBadge.textContent = `${blueAlive}/5`;
-      redAliveBadge.textContent = `${redAlive}/5`;
+      redAliveBadge.textContent = `${redAlive}/${state.units.red.length}`;
       redTeamLabel.textContent = state.mode === 'ai' ? '紅方 (AI)' : '紅方';
       btnModeMobile.textContent = state.mode === 'ai' ? '切換 2P' : '切換 AI';
       terrainBadge.textContent = `地形：${state.terrainName}・縫隙門 ${state.caveGates.length}`;
@@ -1125,6 +1373,12 @@
       if (alive.length === 0) return;
       state.phase = 'firing';
       state.firingQueue = [...alive];
+      for (const u of alive) {
+        if (u.burst) {
+          state.firingQueue.push(u,u);
+          u.burst = false;
+        }
+      }
       state.salvoTimer = 0;
       state.turnEndTimer = 0;
       setLog(`${state.turn === 'blue' ? '藍方' : '紅方'} ${alive.length} 位英雄依序開火！`);
@@ -1169,6 +1423,13 @@
 
     function damageUnit(unit, dmg, shooter) {
       if (!unit.alive) return;
+      if (unit.barrier) {
+        unit.barrier = false;
+        sfx.playShield();
+        addFloatingText(unit.x,unit.y-38,'冰晶抵擋','#8afaff');
+        spawnParticles(unit.x,unit.y,'#8afaff',12);
+        return;
+      }
       // 盾衛護盾：替範圍內的隊友（不含自己）擋下一次
       const guard = state.units[unit.team].find(u => u.alive && heroOf(u).key === 'guard');
       if (guard && guard !== unit && guard.shield > 0 && Math.hypot(guard.x - unit.x, guard.y - unit.y) <= SHIELD_RANGE) {
@@ -1303,8 +1564,9 @@
           if (total > best.score) best = { angle, power, score: total };
         }
       }
-      state.aiTargetAim.angle = Math.max(6, Math.min(84, best.angle + (Math.random() * 3.2 - 1.6)));
-      state.aiTargetAim.power = Math.max(22, Math.min(100, best.power + (Math.random() * 4 - 2)));
+      const error = state.stage ? 1 + (10-state.stage)*0.38 : 1;
+      state.aiTargetAim.angle = Math.max(6, Math.min(84, best.angle + (Math.random() * 3.2 - 1.6)*error));
+      state.aiTargetAim.power = Math.max(22, Math.min(100, best.power + (Math.random() * 4 - 2)*error));
       state.aiAnimTimer = 0.9;
     }
 
@@ -1453,6 +1715,19 @@
         statMissiles.textContent = `${state.stats.blueMissilesFired} / ${state.stats.redMissilesFired}`;
         statBlocks.textContent = state.stats.blocksDestroyed;
         statMultTriggers.textContent = state.stats.multiplierTriggers;
+        btnPlayAgain.textContent = '重新佈陣再戰';
+        victoryIcon.textContent = '🏆';
+        if (state.stage) {
+          const final = state.stage === stages.length;
+          victoryTitle.textContent = blueWon ? (final ? '裂谷遠征全破！' : '第 ' + state.stage + ' 關勝利！') : '第 ' + state.stage + ' 關失守';
+          victoryIcon.textContent = blueWon ? '🏆' : '⚑';
+          btnPlayAgain.textContent = blueWon && !final ? '前往下一關 ▸' : '再戰本關';
+          if (blueWon && state.stage > cleared) {
+            cleared = state.stage;
+            try { localStorage.setItem(progressKey,String(cleared)); }
+            catch { victoryDesc.textContent += '（進度僅保留至本次遊戲結束）'; }
+          }
+        }
         victoryModal.classList.remove('hidden');
         setLog(victoryTitle.textContent);
         syncUI();
@@ -1628,7 +1903,7 @@
       // 6. 英雄
       if (state.phase !== 'deploy_blue' && state.phase !== 'deploy_red') drawShieldDomes();
       drawTeamUnits('blue');
-      if (!(state.mode === 'ai' && state.phase === 'deploy_blue')) drawTeamUnits('red');
+      if (state.stage || state.mode !== 'ai' || state.phase !== 'deploy_blue') drawTeamUnits('red');
 
       // 7. 軌跡預覽
       if (state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) drawMultiTrajectoryPreview(state.turn);
@@ -1752,7 +2027,7 @@
 
     function drawShieldDomes() {
       ['blue', 'red'].forEach(team => {
-        if (state.mode === 'ai' && team === 'red' && state.phase === 'deploy_blue') return;
+        if (!state.stage && state.mode === 'ai' && team === 'red' && state.phase === 'deploy_blue') return;
         state.units[team].forEach(u => {
           if (!u.alive || heroOf(u).key !== 'guard' || u.shield <= 0) return;
           ctx.save();
@@ -1835,7 +2110,7 @@
         }
 
         // 像素英雄本體（紅方水平翻轉面向左）
-        const spr = SPRITES[team][u.index];
+        const spr = SPRITES[team][u.heroId];
         ctx.save();
         ctx.translate(u.x, 0);
         ctx.scale(dir, 1);
@@ -1876,6 +2151,16 @@
           ctx.fillRect(sx + 3, u.y - 10, 4, 14);
         }
 
+        if (u.barrier) {
+          ctx.strokeStyle = '#9dfaff';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(u.x-23,u.y-32,46,56);
+        }
+        if (hero.skill) {
+          ctx.fillStyle = u.skillUsed ? '#94a3b8' : '#ffda65';
+          ctx.fillRect(u.x-9,u.y-52,18,5);
+          for (const dx of [-9,-2,5]) ctx.fillRect(u.x+dx,u.y-56,4,5);
+        }
         // 頭頂：編號＋血量格
         const hy = u.y - 38;
         ctx.fillStyle = '#0f172a';
@@ -2038,7 +2323,7 @@
     }
 
     function visibleTeams() {
-      return (state.mode === 'ai' && state.phase === 'deploy_blue') ? ['blue'] : ['blue', 'red'];
+      return (!state.stage && state.mode === 'ai' && state.phase === 'deploy_blue') ? ['blue'] : ['blue', 'red'];
     }
 
     function onPointerDown(e) {
@@ -2112,7 +2397,7 @@
     window.addEventListener('touchcancel', onPointerUp);
 
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) {
+      if (!journey.open && e.code === 'Space' && e.target !== skill && e.target !== $('expedition') && state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) {
         e.preventDefault();
         sfx.init();
         startSalvo();
@@ -2146,13 +2431,18 @@
     btnPowerPlus.addEventListener('click', nudge('power', 1, 20, 100));
     btnFire.addEventListener('click', () => { sfx.init(); startSalvo(); });
     btnRestart.addEventListener('click', resetGame);
-    btnPlayAgain.addEventListener('click', resetGame);
+    btnPlayAgain.addEventListener('click', () => {
+      if (state.stage && state.stage < stages.length && !getAliveUnits('red').length) {
+        enterStage(state.stage+1,state.captain);
+      } else resetGame();
+    });
 
-    function setMode(mode) {
+    function setMode(mode, campaign = false) {
+      if (!campaign) state.stage = 0;
       state.mode = mode;
       const on = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-sky-500 text-slate-950 shadow';
       const off = 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
-      btnModeAI.className = mode === 'ai' ? on : off;
+      btnModeAI.className = !campaign && mode === 'ai' ? on : off;
       btnMode2P.className = mode === '2p' ? on : off;
       resetGame();
     }
@@ -2171,7 +2461,7 @@
     function gameLoop(ts) {
       const dt = Math.min(0.033, (ts - lastTime) / 1000 || 0.016);
       lastTime = ts;
-      update(dt);
+      if (!journey.open) update(dt);
       render();
       requestAnimationFrame(gameLoop);
     }
@@ -2188,6 +2478,7 @@
 
     window.onload = () => {
       buildSprites();
+      buildMap();
       buildArenaButtons();
       resetGame();
       requestAnimationFrame(gameLoop);
