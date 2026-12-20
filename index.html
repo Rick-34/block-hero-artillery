@@ -39,10 +39,130 @@
     input[type="range"].red-slider::-webkit-slider-thumb { background: #f43f5e; box-shadow: 0 0 10px rgba(244, 63, 94, 0.65); }
     .tactical-panel { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(51, 65, 85, 0.85); backdrop-filter: blur(8px); }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; image-rendering: pixelated; }
+    body.app-shell { background: #080e20; color: #f2f6ff; }
+    nav, h1, .actions, #arenaPicker, #arenaPicker button { display:flex; align-items:center; gap:10px }
+    nav { width:100%; max-width:1400px; margin:auto; flex-shrink:0; padding:0 6px }
+    h1 { font-weight:950; font-size:21px; letter-spacing:2px; margin-right:auto; white-space:nowrap }
+    h1 span { color:#72f5cf; font-size:14px }
+    #compactPhase { display:none }
+    #arenaName { font-size:12px; color:#c6d4f7; margin-right:10px }
+    .tactical-panel { background:#111b32; border-color:#293856 }
+    #canvasWrapper { border-color:#384a70 }
+    #deployControls:not(.hidden) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 18px }
+    .roster { grid-row:span 2 }
+    #deployTeamTag { display:none }
+    #heroChips { display:grid; grid-template-columns:repeat(5,1fr); gap:6px }
+    #heroChips button, #arenaPicker button { border:1px solid #344460; background:#192841; border-radius:10px; font-size:13px; font-weight:800 }
+    #heroChips button { display:grid; grid-template-columns:auto 1fr; align-items:center; text-align:left; padding:9px; column-gap:8px }
+    #heroChips canvas { grid-row:span 2; width:30px; height:40px }
+    #heroChips small, #arenaPicker small { font-size:11px; color:#bccbe2; font-weight:500 }
+    #heroInfo { font-size:12px; margin-top:7px; color:#c1cfea; min-height:18px }
+    #arenaPicker, .actions { gap:6px; justify-content:flex-end }
+    #arenaPicker button { justify-content:center; gap:6px; padding:0 10px; min-height:38px; flex:1; white-space:nowrap }
+    #arenaPicker i { width:8px; height:8px; background:var(--light); box-shadow:0 0 9px var(--light); transform:rotate(45deg) }
+    #arenaPicker [aria-pressed=true], #heroChips [aria-pressed=true] { border-color:var(--light,#66e6ff); background:#243a55; color:var(--light,#8ef3ff) }
+    button:hover:enabled { filter:brightness(1.18) }
+    .actions button { flex:1; min-height:42px; white-space:nowrap; justify-content:center }
+    #btnConfirmDeploy { flex:1.4 }
+    #battleControls button:not(#btnFire) { width:36px; height:36px; font-size:18px; border-radius:9px }
+    #battleControls input { height:20px }
+    #btnFire { min-height:48px }
+    #victoryModal { position:fixed; overflow:auto; touch-action:pan-y }
+    #victoryModal>div { margin:auto }
+    #mvp { font-size:14px; color:#ffdb80; font-weight:bold; margin:10px 0 }
+    @media(max-width:1199px) {
+      #deployControls:not(.hidden) { grid-template-columns:1fr 1fr }
+      .roster { grid-column:1/-1; grid-row:auto }
+      #arenaPicker button, .actions button { padding:4px 6px; font-size:12px; gap:4px }
+      #arenaPicker button { flex-wrap:wrap; min-height:42px; line-height:14px }
+      #heroChips button { padding:5px }
+      #battleLog { max-width:45vw }
+    }
+    @media(max-width:900px) {
+      #arenaPicker small { width:100% }
+      #deployControls:not(.hidden) { gap:7px }
+      #airborneBadge, #btnRestart span, .kbd-hint { display:none }
+      #heroChips button { column-gap:4px }
+    }
+    @media(max-width:767px) {
+      nav { gap:5px; padding:0 }
+      h1 { font-size:16px; gap:5px; letter-spacing:1px }
+      h1 svg { width:26px }
+      h1 span { display:none }
+      #arenaName { font-size:11px; margin:0 auto }
+      header.tactical-panel { display:grid; grid-template-columns:auto 1fr auto; padding:7px; gap:5px }
+      header>div:nth-child(2) { min-width:0 }
+      #blueHud,#redHud { padding:4px; gap:0 }
+      #blueHud>div:first-child,#redHud>div:last-child,#terrainBadge,#battleLog { display:none }
+      #blueDots,#redDots { gap:2px }
+      #blueDots div,#redDots div { width:11px }
+      #redTeamLabel,#phaseBadge,#blueHud span { font-size:11px }
+      #phaseBadge { padding:4px }
+      #deployControls:not(.hidden) { grid-template-columns:100% }
+      #heroChips { gap:4px }
+      #heroChips button { display:flex; flex-direction:column; font-size:12px }
+      #heroChips canvas { width:24px; height:32px }
+      #heroChips small { display:none }
+      #heroInfo { min-height:34px; font-size:11px; margin-top:4px }
+      #arenaPicker button { flex-direction:column; gap:2px }
+      #arenaPicker i, #btnRegenMountain svg { display:none }
+      .actions { gap:4px }
+      .actions button { padding:2px; font-size:11px; min-height:42px }
+      #battleControls { gap:6px }
+      #battleControls button:not(#btnFire) { width:42px; height:40px }
+      #battleControls input { height:26px }
+      #battleControls>div { gap:0 }
+      #battleControls>div:last-child { gap:10px }
+    }
+    @media(max-height:550px) and (orientation:landscape) {
+      body.app-shell { gap:3px; padding-top:2px }
+      header.tactical-panel, #arenaName { display:none }
+      #compactPhase { display:block; font-size:12px; margin-right:auto }
+      footer.tactical-panel { padding:4px }
+      #deployControls:not(.hidden) { grid-template-columns:1fr 1fr; gap:4px }
+      .roster { grid-column:auto; grid-row:span 2 }
+      #heroChips small, #arenaPicker i { display:none }
+      #heroChips button { display:flex; flex-direction:column; padding:1px; font-size:11px }
+      #heroChips canvas { width:18px; height:24px }
+      #heroInfo { font-size:10px; margin:0 }
+      #battleControls:not(.hidden) { grid-template-columns:repeat(3,1fr) }
+      #battleControls>div { grid-column:auto }
+      #battleControls button:not(#btnFire) { width:30px; height:30px }
+      #battleControls>div:last-child>div { display:none }
+    }
   </style>
 </head>
 <body class="app-shell w-screen flex flex-col justify-between p-2 sm:p-3 gap-2">
 
+  <nav>
+    <h1><svg viewBox="0 0 36 30" width="36" height="30" aria-hidden="true">
+      <path fill="#68ffce" d="M0 26V14h5V8h5V2h6v6h5v6h5v12z"/>
+      <path fill="#55acff" d="M14 26v-6h5v-6h5V8h5v6h4v6h3v6z"/>
+      <path fill="#fff" d="M22 1h5v5h-5zM5 21h5v5H5z"/>
+    </svg>方塊英雄<span>裂谷倍增</span></h1>
+    <strong id="arenaName"></strong><strong id="compactPhase"></strong>
+      <div class="hidden md:flex bg-slate-900 p-1 rounded-xl border border-slate-700/80">
+        <button id="btnModeAI" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-sky-500 text-slate-950 shadow">1P vs AI</button>
+        <button id="btnMode2P" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">2P 雙人</button>
+      </div>
+
+      <button id="btnSound" title="切換音效" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 transition-colors">
+        <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+      </button>
+
+      <button id="btnRestart" title="重新佈陣" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition-colors flex items-center gap-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="hidden sm:inline">重新開始</span>
+      </button>
+  </nav>
   <!-- 1. 頂部 HUD -->
   <header class="w-full max-w-[1400px] mx-auto tactical-panel rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-lg shrink-0">
     <div id="blueHud" class="flex items-center gap-2.5 bg-slate-900/80 border border-sky-500/40 rounded-xl px-3 py-1.5 transition-all">
@@ -77,27 +197,6 @@
         <div class="w-2.5 h-8 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"></div>
       </div>
 
-      <div class="hidden md:flex bg-slate-900 p-1 rounded-xl border border-slate-700/80">
-        <button id="btnModeAI" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-sky-500 text-slate-950 shadow">1P vs AI</button>
-        <button id="btnMode2P" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">2P 雙人</button>
-      </div>
-
-      <button id="btnSound" title="切換音效" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 transition-colors">
-        <svg id="iconSoundOn" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-        </svg>
-        <svg id="iconSoundOff" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-        </svg>
-      </button>
-
-      <button id="btnRestart" title="重新佈陣" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition-colors flex items-center gap-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        <span class="hidden sm:inline">重新開始</span>
-      </button>
     </div>
   </header>
 
@@ -110,6 +209,7 @@
         <div class="tactical-panel rounded-3xl p-6 sm:p-7 max-w-md w-full text-center shadow-2xl border border-slate-600">
           <div id="victoryIcon" class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl mb-3 bg-sky-500/20 border border-sky-400/40">🏆</div>
           <h2 id="victoryTitle" class="text-2xl font-black text-white mb-1">藍方獲勝！</h2>
+          <div id="mvp"></div>
           <p id="victoryDesc" class="text-xs sm:text-sm text-slate-300 mb-5"></p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
             <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5">
@@ -138,25 +238,28 @@
   <!-- 3. 底部控制列 -->
   <footer class="w-full max-w-[1400px] mx-auto tactical-panel rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 shadow-lg shrink-0">
     <div id="deployControls" class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 flex-wrap min-w-0">
-        <span id="deployTeamTag" class="px-2.5 py-1 rounded-lg text-xs font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">藍方佈陣中</span>
-        <div id="heroChips" class="flex flex-wrap gap-1.5"></div>
+      <div class="roster">
+        <div id="heroChips"></div>
+        <p id="heroInfo" aria-live="polite"></p>
       </div>
-      <div class="flex items-center gap-2.5 ml-auto">
+      <div id="arenaPicker" role="group" aria-label="戰場"></div>
+      <div class="actions">
+        <span id="deployTeamTag" class="px-2.5 py-1 rounded-lg text-xs font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">藍方佈陣中</span>
+
         <button id="btnModeMobile" class="md:hidden px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">切換 2P</button>
         <button id="btnRegenMountain" class="px-3.5 py-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-300 transition-all flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" /></svg>
-          重製山體
+          換山體
         </button>
         <button id="btnRandomDeploy" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-slate-200 transition-all">隨機佈陣</button>
-        <button id="btnConfirmDeploy" class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 active:scale-95 transition-all shadow-lg">確認佈陣 ✓</button>
+        <button id="btnConfirmDeploy" class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm text-slate-950 bg-gradient-to-r from-sky-400 to-cyan-300 active:scale-95 transition-all shadow-lg">確認佈陣 ▸</button>
       </div>
     </div>
 
     <div id="battleControls" class="hidden grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
       <div class="md:col-span-4 flex flex-col gap-1">
         <div class="flex justify-between items-center text-xs">
-          <span class="font-bold text-slate-300">發射仰角（畫布可直接拖曳瞄準）</span>
+          <span class="font-bold text-slate-300">發射仰角</span>
           <div class="flex items-center gap-1.5">
             <button id="btnAngleMinus" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold leading-none">-</button>
             <span id="angleVal" class="font-mono font-extrabold text-sky-400 w-9 text-center">45°</span>
@@ -203,7 +306,13 @@
     const WORLD_W = 1280;
     const WORLD_H = 780;
     const GROUND_Y = 724;
-    const GRAVITY = 430;
+    const ARENAS = [
+      { name: '經典裂谷', gravity: 1, sky: ['#0a1234','#444493','#fa9986'], sun: '#fff3be', ridge: '#584581', turf: '#61edbb', rock: '#305368' },
+      { name: '銀月荒原', gravity: 0.75, sky: ['#070d2b','#293682','#58d6d6'], sun: '#c0fffc', ridge: '#37569b', turf: '#a4e3ff', rock: '#485393' },
+      { name: '熔岩深谷', gravity: 1.25, sky: ['#210f32','#932751','#ff9a41'], sun: '#ffe095', ridge: '#822942', turf: '#ffad45', rock: '#814050' }
+    ];
+    const shellColors = { big: '#ffd369', pierce: '#77ffda', normal: '#92cfff', blast: '#ff8945', scatter: '#e89aff' };
+    function gravityFor(unit) { return 430 * ARENAS[state.arena].gravity * heroOf(unit).gravMul; }
     const MIN_SPEED = 360;
     const MAX_SPEED = 980;
     const MAX_ACTIVE_MISSILES = 200;
@@ -443,6 +552,8 @@
       playLaunch(shell) {
         if (shell === 'big') this.tone('triangle', 220, 55, 0.2, 0.2);
         else if (shell === 'pierce') this.tone('square', 900, 300, 0.06, 0.09);
+        else if (shell === 'blast') this.tone('sawtooth', 160, 42, 0.08, 0.25);
+        else if (shell === 'scatter') [440, 660, 880].forEach((f,i) => this.tone('sine', f, f/2, 0.08, 0.12, i*0.035));
         else this.tone('triangle', 340, 85, 0.15, 0.14);
       }
       playMultiply(mult) { const b = 500 + mult * 95; this.tone('sine', b, b * 1.4, 0.12, 0.12); }
@@ -461,6 +572,7 @@
 
     // ==================== 4. 狀態 ====================
     const state = {
+      arena: 0, selected: null,
       mode: 'ai',
       phase: 'deploy_blue',
       turn: 'blue',
@@ -528,7 +640,7 @@
       return presets.map((p, i) => {
         const hero = HEROES[i + 1];
         return {
-          index: i + 1, team,
+          index: i + 1, team, damageDealt: 0, kills: 0,
           x: Math.max(zone.minX, Math.min(zone.maxX, p.x)),
           y: Math.max(zone.minY, Math.min(zone.maxY, p.y)),
           alive: true, hp: hero.hp, maxHp: hero.hp,
@@ -769,6 +881,7 @@
       state.floatingTexts = [];
       state.blasts = [];
       state.shakeTime = 0;
+      state.selected = null;
       state.draggingUnit = null;
       state.hoverUnit = null;
       state.isAimDragging = false;
@@ -778,11 +891,12 @@
       state.units.red = createInitialUnits('red');
       createMountain();
       state.airGates = [];
-      setLog(`【佈陣・${state.terrainName}】拖曳 5 位英雄到部署區；滑鼠移到英雄身上可看能力。山中縫隙藏有 ×3～×5 倍增門。`);
+      setLog('拖曳英雄或點選下方頭像佈陣，穿過倍增門可分裂砲彈。');
       syncUI();
     }
 
     function confirmDeployment() {
+      state.selected = state.hoverUnit = state.draggingUnit = null;
       sfx.playClick();
       if (state.phase === 'deploy_blue') {
         if (state.mode === 'ai') {
@@ -820,18 +934,49 @@
     function getAliveUnits(team) { return state.units[team].filter(u => u.alive); }
     function setLog(msg) { battleLog.textContent = msg; }
 
-    function buildHeroChips() {
+    const arenaPicker = document.getElementById('arenaPicker');
+    const heroInfo = document.getElementById('heroInfo');
+    function buildArenaButtons() {
+      ARENAS.forEach((arena, i) => {
+        const button = document.createElement('button');
+        button.style.setProperty('--light', arena.turf);
+        button.innerHTML = '<i></i>' + arena.name + '<small>' + arena.gravity + '× 重力</small>';
+        button.onclick = () => {
+          if (state.phase !== 'deploy_blue') return;
+          state.arena = i;
+          sfx.tone('sine', 350, 550 * arena.gravity, 0.08, 0.18);
+          setLog(['標準重力，瞄準山中的倍增門。','重力較低，砲彈飛得更遠。試著降低力道。','重力較高，砲彈下墜快。試著增加力道。'][i]);
+          syncUI();
+        };
+        arenaPicker.appendChild(button);
+      });
+    }
+
+    function showSelection() {
+      const u = state.selected;
+      [...heroChips.children].forEach((chip,i) => chip.setAttribute('aria-pressed', u?.index === i+1));
+      heroInfo.textContent = u
+        ? heroOf(u).name + '  ·  ' + heroOf(u).role + '  ·  HP ' + u.hp + '  ｜  ' + heroOf(u).desc + '  點部署區放置。'
+        : '點選英雄查看能力，再點部署區放置。也可以直接拖曳。';
+    }
+
+    function buildHeroChips(team) {
       heroChips.innerHTML = '';
       Object.keys(HEROES).forEach(idx => {
         const h = HEROES[idx];
-        const chip = document.createElement('div');
-        chip.className = 'flex items-center gap-1.5 bg-slate-900/80 border border-slate-700 rounded-lg px-2 py-1';
-        chip.title = `${h.name}（${h.role}）HP ${h.hp}・彈速 ×${h.speedMul}・${SHELLS[h.shell].label}\n${h.desc}`;
-        chip.innerHTML = `<span class="w-5 h-5 rounded bg-slate-700 text-[11px] font-black text-white flex items-center justify-center">${idx}</span>` +
-          `<span class="text-xs font-bold text-white">${h.name}</span>` +
-          `<span class="text-[11px] text-slate-400">${h.role}・${SHELLS[h.shell].label}・HP${h.hp}</span>`;
+        const chip = document.createElement('button');
+        chip.title = h.desc;
+        chip.innerHTML = '<b>' + h.name + '</b><small>' + SHELLS[h.shell].label + ' · HP ' + h.hp + '</small>';
+        chip.prepend(SPRITES[team][idx].normal);
+        chip.onclick = () => {
+          const unit = state.units[team][idx-1];
+          state.selected = state.selected === unit ? null : unit;
+          showSelection();
+          sfx.playClick();
+        };
         heroChips.appendChild(chip);
       });
+      showSelection();
     }
 
     function syncUI() {
@@ -869,7 +1014,16 @@
       redHud.classList.toggle('ring-rose-500/70', !isBlue && !over);
       const teamBadge = isBlue ? 'bg-sky-500/20 text-sky-300 border-sky-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
 
+      document.getElementById('arenaName').textContent = ARENAS[state.arena].name + '  /  ' + ARENAS[state.arena].gravity + '× 重力';
       if (isDeploy) {
+        [...arenaPicker.children].forEach((b,i) => {
+          b.disabled = !isBlue;
+          b.setAttribute('aria-pressed', state.arena === i);
+        });
+        if (heroChips.dataset.team !== activeTeam) {
+          heroChips.dataset.team = activeTeam;
+          buildHeroChips(activeTeam);
+        } else showSelection();
         phaseBadge.textContent = state.phase === 'deploy_blue' ? '佈陣階段・藍方部署' : '佈陣階段・紅方部署';
         phaseBadge.className = `px-3 py-0.5 rounded-full text-xs sm:text-sm font-black tracking-wide border ${teamBadge}`;
         deployTeamTag.textContent = isBlue ? '藍方佈陣中' : '紅方佈陣中';
@@ -898,6 +1052,7 @@
                  : 'bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 shadow-rose-500/30'}`;
         salvoCountText.textContent = getAliveUnits(state.turn).length;
       }
+      $('compactPhase').textContent = phaseBadge.textContent;
       airborneBadge.textContent = `空中飛彈：${state.missiles.length}`;
     }
 
@@ -927,8 +1082,8 @@
       const hero = heroOf(unit);
       const shell = SHELLS[hero.shell];
       return {
-        team: unit.team, x, y, vx, vy,
-        grav: GRAVITY * hero.gravMul,
+        team: unit.team, shooter: unit, x, y, vx, vy,
+        grav: gravityFor(unit),
         shell: hero.shell,
         damage: shell.damage,
         hitPad: shell.hitPad,
@@ -961,7 +1116,7 @@
       unit.recoil = 1.0;
       unit.flash = 1.0;
       sfx.playLaunch(heroOf(unit).shell);
-      spawnParticles(muzzle.x, muzzle.y, unit.team === 'blue' ? '#7dd3fc' : '#fda4af', 6, 0.55);
+      spawnParticles(muzzle.x, muzzle.y, shellColors[heroOf(unit).shell], 10, 0.7);
     }
 
     function startSalvo() {
@@ -1012,7 +1167,7 @@
       return n;
     }
 
-    function damageUnit(unit, dmg, attackerTeam) {
+    function damageUnit(unit, dmg, shooter) {
       if (!unit.alive) return;
       // 盾衛護盾：替範圍內的隊友（不含自己）擋下一次
       const guard = state.units[unit.team].find(u => u.alive && heroOf(u).key === 'guard');
@@ -1024,13 +1179,17 @@
         setLog(`${guard.index}號 ${heroOf(guard).name} 的護盾替 ${unit.index}號 ${heroOf(unit).name} 擋下攻擊！`);
         return;
       }
+      shooter.damageDealt += Math.min(unit.hp, dmg);
       unit.hp -= dmg;
+      state.blasts.push({ x: unit.x, y: unit.y, r: 28, life: 0.35, color: shellColors[heroOf(shooter).shell] });
       unit.hitFlash = 1.0;
       sfx.playHitUnit();
       const teamColor = unit.team === 'blue' ? '#38bdf8' : '#f43f5e';
       const who = `${unit.index}號 ${heroOf(unit).name}`;
-      const by = attackerTeam === 'blue' ? '藍方' : '紅方';
+      const by = shooter.team === 'blue' ? '藍方' : '紅方';
       if (unit.hp <= 0) {
+        shooter.kills++;
+        sfx.tone('triangle', 660, 1320, 0.09, 0.18, 0.08);
         unit.alive = false;
         unit.shield = 0;
         state.shakeTime = 0.24;
@@ -1056,7 +1215,7 @@
       state.shakeTime = Math.max(state.shakeTime, 0.16);
       const enemyTeam = m.team === 'blue' ? 'red' : 'blue';
       state.units[enemyTeam].forEach(u => {
-        if (u.alive && Math.hypot(u.x - m.x, u.y - 4 - m.y) <= BLAST_RADIUS + UNIT_RADIUS) damageUnit(u, m.damage, m.team);
+        if (u.alive && Math.hypot(u.x - m.x, u.y - 4 - m.y) <= BLAST_RADIUS + UNIT_RADIUS) damageUnit(u, m.damage, m.shooter);
       });
     }
 
@@ -1116,7 +1275,7 @@
         if (!u.alive) continue;
         if (Math.hypot(m.x - u.x, m.y - (u.y - 4)) <= UNIT_RADIUS + m.hitPad) {
           if (m.shell === 'blast') explode(m);
-          else damageUnit(u, m.damage, m.team);
+          else damageUnit(u, m.damage, m.shooter);
           return true;
         }
       }
@@ -1153,10 +1312,10 @@
       const shell = shellOf(shooter);
       const muzzle = getUnitMuzzlePos(shooter, angle);
       const vel = getVelocityFromAim(shooter, angle, power);
-      const g = GRAVITY * heroOf(shooter).gravMul;
+      const g = gravityFor(shooter);
       let x = muzzle.x, y = muzzle.y, vx = vel.vx, vy = vel.vy;
       const dt = AI_SIM_DT;
-      const maxSteps = Math.ceil(6 / dt);
+      const maxSteps = Math.ceil(MISSILE_MAX_AGE / dt);
       let mult = 1, gateScore = 0, terrainScore = 0, minDist = Infinity;
       let pierce = shell.pierce, lastCell = -1;
       let impact = null;
@@ -1284,6 +1443,10 @@
         const blueWon = redAlive === 0;
         victoryTitle.textContent = blueWon ? '藍方獲勝！' : (state.mode === 'ai' ? '紅方 (AI) 獲勝！' : '紅方獲勝！');
         const survivors = getAliveUnits(blueWon ? 'blue' : 'red').map(u => heroOf(u).name).join('、');
+        const winners = state.units[blueWon ? 'blue' : 'red'];
+        const best = [...winners].sort((a,b) => b.damageDealt - a.damageDealt || b.kills - a.kills)[0];
+        document.getElementById('mvp').textContent =
+          '最佳英雄  ' + heroOf(best).name + '  ・  傷害 ' + best.damageDealt + '  ・  擊倒 ' + best.kills;
         victoryDesc.textContent = `存活英雄：${survivors || '—'}`;
         victoryIcon.className = `w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl mb-3 border ${blueWon ? 'bg-sky-500/20 border-sky-400/40' : 'bg-rose-500/20 border-rose-500/40'}`;
         statTurns.textContent = state.turnNumber;
@@ -1306,6 +1469,107 @@
       return { scale, offsetX: (canvas.width - WORLD_W * scale) / 2, offsetY: (canvas.height - WORLD_H * scale) / 2 };
     }
 
+    // 以四個世界像素為一格快取遠景，直向與寬螢幕都延伸到戰場以外。
+    const panorama = document.createElement('canvas');
+    panorama.width = 960;
+    panorama.height = 700;
+    let paintedArena = -1;
+    function paintSky(a) {
+      paintedArena = state.arena;
+      const g = panorama.getContext('2d');
+      g.save();
+      g.translate(320, 240);
+      const sky = g.createLinearGradient(0,-40,0,135);
+      a.sky.forEach((c,i) => sky.addColorStop(i/2,c));
+      g.fillStyle = sky;
+      g.fillRect(-320,-240,960,700);
+      // 固定星圖，不消耗地形及彈道使用的隨機數。
+      let seed = 731;
+      const rand = n => {
+        seed = seed * 16807 % 2147483647;
+        return Math.floor(seed / 2147483647 * n);
+      };
+      for (let i=0; i<1900; i++) {
+        const x=rand(960)-320, y=rand(320)-240;
+        g.fillStyle = i%9 ? '#c8dbff70' : '#fff6db';
+        g.fillRect(x,y,1,1);
+        if (i%39 === 0) {
+          g.fillRect(x-1,y,3,1);
+          g.fillRect(x,y-1,1,3);
+        }
+      }
+      const halo = g.createRadialGradient(266,48,15,266,48,70);
+      halo.addColorStop(0,a.sun+'70');
+      halo.addColorStop(1,a.sun+'00');
+      g.fillStyle=halo;
+      g.fillRect(196,-22,140,140);
+      for (let y=-20; y<=20; y++) {
+        const r=Math.round(Math.sqrt(420-y*y));
+        g.fillStyle = a.sun;
+        g.fillRect(266-r,48+y,r*2,1);
+        if (y>2 && y%4===0 && state.arena!==1) {
+          g.fillStyle=a.sky[1]+'70';
+          g.fillRect(266-r,48+y,r*2,1);
+        }
+      }
+      if (state.arena===1) {
+        g.strokeStyle='#d2fffeaa';
+        g.lineWidth=2;
+        g.beginPath(); g.ellipse(266,48,38,6,-0.32,0,Math.PI*2); g.stroke();
+      }
+      for (let i=0; i<80; i++) {
+        const x=rand(960)-320, y=rand(92)+15;
+        g.fillStyle = a.sun+'24';
+        for (let j=0;j<5;j++) g.fillRect(x+rand(32),y-rand(5),rand(30)+4,rand(3)+1);
+      }
+      // 三層山脊與前景樹影
+      [a.ridge,'#252450','#101630'].forEach((color,k) => {
+        for (let x=-320; x<640; x++) {
+          const h = Math.abs(Math.sin(x/31+k)*32 + Math.sin(x/11+2*k)*10 + Math.sin(x/4)*3);
+          const y = Math.floor(132+k*22-h+rand(3));
+          g.fillStyle=color;
+          g.fillRect(x,y,1,182-y);
+          if (k===0 && h>29) {
+            g.fillStyle=a.sun+'50';
+            g.fillRect(x,y,1,rand(4)+1);
+          }
+          if (k===2 && rand(6)===0) {
+            const size=rand(6)+3;
+            for (let j=0;j<size;j++) {
+              const w=state.arena===0 ? Math.floor(j/2) : 1;
+              g.fillRect(x-w,y-size+j,2*w+1,2);
+            }
+          }
+        }
+      });
+      g.fillStyle='#080f21';
+      g.fillRect(-320,181,960,280);
+      g.fillStyle=a.rock;
+      g.fillRect(-320,181,960,3);
+      g.fillStyle=a.turf;
+      g.fillRect(-320,181,960,1);
+      for (let i=0;i<1900;i++) {
+        g.fillStyle=i%7 ? a.rock+'66' : a.turf+'55';
+        g.fillRect(rand(960)-320,184+Math.floor(Math.pow(rand(100)/100,3)*90),rand(4)+1,1);
+      }
+      g.restore();
+    }
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function drawSky(a) {
+      if (paintedArena !== state.arena) paintSky(a);
+      ctx.drawImage(panorama,-1280,-960,3840,2800);
+      const time = reducedMotion.matches ? 0 : performance.now()/1000;
+      ctx.fillStyle=a.sun;
+      for (let i=0;i<55;i++) {
+        ctx.globalAlpha=0.42+0.32*Math.sin(time*2+i);
+        const x=(i*179+time*6)%1600-160;
+        const y=710-((i*217+time*(7+i%8))%820);
+        ctx.fillRect(Math.floor(x),Math.floor(y),3,3);
+      }
+      ctx.globalAlpha=1;
+    }
+
     function render() {
       const rect = canvasWrapper.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
@@ -1325,28 +1589,8 @@
         ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
       }
 
-      // 1. 底圖
-      const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      bg.addColorStop(0, '#0b1324');
-      bg.addColorStop(1, '#101b30');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.26)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let x = 0; x <= WORLD_W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); }
-      for (let y = GROUND_Y % 40; y <= GROUND_Y; y += 40) { ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); }
-      ctx.stroke();
-
-      // 2. 地面
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      ctx.lineTo(WORLD_W, GROUND_Y);
-      ctx.stroke();
+      const arena = ARENAS[state.arena];
+      drawSky(arena);
 
       // 3. 部署區
       if (state.phase === 'deploy_blue' || state.phase === 'deploy_red') {
@@ -1367,12 +1611,14 @@
             }
             continue;
           }
-          if (cell === 3) { ctx.fillStyle = '#4f6d6a'; ctx.strokeStyle = '#6ee7b7'; }
-          else if (cell === 2) { ctx.fillStyle = '#475569'; ctx.strokeStyle = '#64748b'; }
-          else { ctx.fillStyle = '#2b374b'; ctx.strokeStyle = '#1e293b'; }
-          ctx.fillRect(bx + 0.7, by + 0.7, CELL_SIZE - 1.4, CELL_SIZE - 1.4);
-          ctx.lineWidth = cell === 3 ? 0.9 : 0.7;
-          ctx.strokeRect(bx + 0.7, by + 0.7, CELL_SIZE - 1.4, CELL_SIZE - 1.4);
+          const fleck = (col * 37 + row * 17 + col * row) % 11;
+          ctx.fillStyle = '#11162f';
+          ctx.fillRect(bx,by,CELL_SIZE,CELL_SIZE);
+          ctx.fillStyle = cell === 1 ? (fleck<4 ? '#293254' : '#222b4c') : arena.rock;
+          ctx.fillRect(bx+1,by+1,CELL_SIZE-1,CELL_SIZE-2);
+          ctx.fillStyle = cell === 3 ? arena.turf : '#bcdfff27';
+          ctx.fillRect(bx+1,by+1,CELL_SIZE-1,cell===3 ? 4 : 2);
+          if (cell===3 || fleck<3) ctx.fillRect(bx+2+fleck%6,by+4,3,2+fleck%4);
         }
       }
 
@@ -1387,6 +1633,11 @@
       // 7. 軌跡預覽
       if (state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) drawMultiTrajectoryPreview(state.turn);
 
+      if (state.selected) {
+        ctx.strokeStyle = '#fff7ad';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(state.selected.x-27, state.selected.y-35, 54, 60);
+      }
       // 8. 爆炸
       state.blasts.forEach(b => {
         const t = 1 - b.life / 0.35;
@@ -1394,7 +1645,12 @@
         ctx.globalAlpha = Math.max(0, b.life / 0.35);
         ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.5 + t * 0.6), 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+        ctx.strokeStyle = b.color || '#fde047'; ctx.lineWidth = 3;
+        ctx.fillStyle = b.color || '#fff5ba';
+        for (let i = 0; i < 10; i++) {
+          const a = i * Math.PI / 5, d = b.r * (0.4 + 1.3 * t);
+          ctx.fillRect(b.x + Math.cos(a)*d - 3, b.y + Math.sin(a)*d - 3, 6, 6);
+        }
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r * (0.6 + t * 0.6), 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       });
@@ -1451,8 +1707,11 @@
       ctx.strokeRect(x, y, w, h);
       ctx.setLineDash([]);
       ctx.fillStyle = active ? color : 'rgba(148, 163, 184, 0.5)';
-      ctx.font = '700 13px "Noto Sans TC", sans-serif';
+      ctx.font = '800 19px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
+      ctx.fillStyle = '#101630dd';
+      ctx.fillRect(x+w/2-126,y-33,252,30);
+      ctx.fillStyle = team === 'blue' ? '#90ebff' : '#ff9caa';
       ctx.fillText(team === 'blue' ? '藍方部署區（可架高台）' : '紅方部署區（可架高台）', (z.minX + z.maxX) / 2, y - 8);
       ctx.restore();
     }
@@ -1473,8 +1732,9 @@
         ctx.fillRect(g.x - 4, g.y + g.height - 1, g.width + 8, 5);
       }
       ctx.shadowBlur = 0;
-      const bw = g.cave ? 28 : g.width + 26;
-      const bh = g.cave ? 17 : 24;
+      const labelScale = Math.max(1, Math.min(2.6, (window.devicePixelRatio || 1) / getViewTransform().scale * 0.82));
+      const bw = (g.cave ? 28 : g.width + 26) * labelScale;
+      const bh = (g.cave ? 17 : 24) * labelScale;
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.roundRect(g.x + g.width / 2 - bw / 2, g.y + g.height / 2 - bh / 2, bw, bh, 6);
@@ -1483,7 +1743,7 @@
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.font = g.cave ? '800 11px Inter, sans-serif' : '800 14px Inter, sans-serif';
+      ctx.font = `800 ${(g.cave ? 11 : 14)*labelScale}px Inter, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`×${g.mult}`, g.x + g.width / 2, g.y + g.height / 2 + 1);
@@ -1641,7 +1901,7 @@
         ctx.beginPath();
         ctx.moveTo(m.trail[0].x, m.trail[0].y);
         for (let i = 1; i < m.trail.length; i++) ctx.lineTo(m.trail[i].x, m.trail[i].y);
-        ctx.strokeStyle = m.team === 'blue' ? 'rgba(56, 189, 248, 0.5)' : 'rgba(244, 63, 94, 0.5)';
+        ctx.strokeStyle = shellColors[m.shell] + 'aa';
         ctx.lineWidth = m.shell === 'big' ? 4 : (m.shell === 'scatter' ? 1.6 : 2.6);
         ctx.lineCap = 'round';
         ctx.stroke();
@@ -1690,7 +1950,7 @@
       getAliveUnits(team).forEach(u => {
         const muzzle = getUnitMuzzlePos(u, aim.angle);
         const vel = getVelocityFromAim(u, aim.angle, aim.power);
-        const g = GRAVITY * heroOf(u).gravMul;
+        const g = gravityFor(u);
         let x = muzzle.x, y = muzzle.y, vx = vel.vx, vy = vel.vy;
         const dt = 0.042;
         ctx.save();
@@ -1786,7 +2046,16 @@
       const pt = getWorldPoint(e);
       if (state.phase === 'deploy_blue' || state.phase === 'deploy_red') {
         const team = state.phase === 'deploy_blue' ? 'blue' : 'red';
-        const u = findUnitNear(pt, [team], 32);
+        if (e.cancelable) e.preventDefault();
+        const z = DEPLOY_ZONE[team];
+        if (state.selected && pt.x >= z.minX-18 && pt.x <= z.maxX+18 && pt.y >= z.minY-30 && pt.y <= GROUND_Y) {
+          clampUnitPosition(state.selected, pt.x, pt.y);
+          state.selected = null;
+          showSelection();
+          sfx.playClick();
+          return;
+        }
+        const u = findUnitNear(pt, [team], e.touches ? 48 : 32);
         if (u) { state.draggingUnit = u; state.hoverUnit = u; canvas.style.cursor = 'grabbing'; }
         return;
       }
@@ -1840,6 +2109,7 @@
     canvas.addEventListener('touchstart', onPointerDown, { passive: false });
     window.addEventListener('touchmove', onPointerMove, { passive: false });
     window.addEventListener('touchend', onPointerUp);
+    window.addEventListener('touchcancel', onPointerUp);
 
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Space' && state.phase === 'aiming' && !(state.mode === 'ai' && state.turn === 'red')) {
@@ -1857,6 +2127,8 @@
     });
     btnRandomDeploy.addEventListener('click', () => {
       sfx.playClick();
+      state.selected = null;
+      showSelection();
       randomizeTeamDeployment(state.phase === 'deploy_blue' ? 'blue' : 'red');
     });
     btnConfirmDeploy.addEventListener('click', confirmDeployment);
@@ -1916,7 +2188,7 @@
 
     window.onload = () => {
       buildSprites();
-      buildHeroChips();
+      buildArenaButtons();
       resetGame();
       requestAnimationFrame(gameLoop);
     };

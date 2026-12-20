@@ -11,6 +11,52 @@ export default async function gameChecks({ page, vp, fail }) {
   let r = await inView('btnConfirmDeploy');
   if (!r.ok) fail(`「確認佈陣」按鈕不在可見範圍：${r.why}`);
 
+  const error = await page.evaluate((arena) => {
+    const buttons = document.querySelectorAll('#arenaPicker button');
+    if (buttons.length !== 3) return '戰場數量錯誤';
+    for (const [i, factor] of [1, 0.75, 1.25].entries()) {
+      buttons[i].click();
+      const hero = state.units.blue[0];
+      if (createMissile(hero, 0, 0, 0, 0).grav !== 430 * factor) return '戰場重力錯誤';
+    }
+    setMode('2p');
+    confirmDeployment();
+    if (state.phase !== 'deploy_red' || !buttons[0].disabled) return '紅方佈陣未鎖定戰場';
+    confirmDeployment();
+    const shooter = state.units.blue[1];
+    const guard = state.units.red[2];
+    const ally = state.units.red[1];
+    ally.x = guard.x + 60;
+    ally.y = guard.y;
+    damageUnit(ally, 2, shooter);
+    if (shooter.damageDealt || !ally.alive) return '護盾未正確抵擋傷害';
+    for (const target of state.units.red) damageUnit(target, 5, shooter);
+    finishTurn();
+    if (shooter.damageDealt !== 7 || shooter.kills !== 5 ||
+        !document.getElementById('mvp').textContent.includes('風翎')) return '最佳英雄或溢出傷害計算錯誤';
+    setMode('ai');
+    buttons[arena].click();
+    if (state.units.blue.some(u => u.damageDealt || u.kills)) return '戰績未清除';
+    return null;
+  }, vp.name === 'desktop' ? 0 : vp.width < 768 ? 1 : 2);
+  if (error) fail(error);
+
+  // 用實際點擊或觸控事件，確認從能力卡到畫布的座標轉換。
+  const chip = page.locator('#heroChips button').first();
+  if (vp.touch) await chip.tap();
+  else await chip.click();
+  const pos = await page.evaluate(() => {
+    const { scale, offsetX, offsetY } = getViewTransform();
+    const rect = canvas.getBoundingClientRect();
+    return [rect.left + (offsetX + scale*200)/devicePixelRatio, rect.top + (offsetY + scale*450)/devicePixelRatio];
+  });
+  if (vp.touch) await page.touchscreen.tap(...pos);
+  else await page.mouse.click(...pos);
+  if (!await page.evaluate(() => {
+    const u = state.units.blue[0];
+    return !state.selected && Math.hypot(u.x-200, u.y-450) < 10;
+  })) fail('點選英雄後無法佈陣');
+
   await page.evaluate(() => confirmDeployment());
   await page.waitForTimeout(200);
   const phase = await page.evaluate(() => state.phase);
